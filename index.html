@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Bunnieschi Shop - ระบบจัดการเมลและ OTP พรีเมี่ยม (@bunnieschi.com)</title>
+  <title>Bunnieschi Shop - ระบบจัดการเมลและ OTP (Outlook / Hotmail)</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Lucide Icons -->
@@ -244,7 +244,7 @@
 
       <div>
         <h2 class="text-2xl font-bold text-[#4A3525]">เข้าสู่ระบบร้านค้า</h2>
-        <p class="text-xs text-[#8C7A6B] mt-1">Bunnieschi Shop - ระบบจัดการเมล @bunnieschi.com</p>
+        <p class="text-xs text-[#8C7A6B] mt-1">Bunnieschi Shop - ระบบจัดการเมล Outlook / Hotmail</p>
       </div>
 
       <!-- Login Form (No Register Links Here - 100% removed) -->
@@ -305,15 +305,15 @@
         <div class="hidden sm:flex items-center gap-2 font-bold text-[#7B4B27] text-sm">
           <span id="headerShopName">Bunnieschi Shop</span>
           <span class="text-[11px] font-normal px-2 py-0.5 rounded-full bg-[#FFF9DB] text-[#7B4B27] border border-[#EADBC8]">
-            @bunnieschi.com
+            Outlook / Hotmail
           </span>
         </div>
 
         <!-- Right Quick Actions -->
         <div class="flex items-center gap-2">
           <button id="btnOpenDomainSettings" class="px-3 py-1.5 rounded-xl border border-[#EADBC8] bg-[#FAF6F0] hover:bg-[#F3ECE2] text-[#7B4B27] text-xs font-medium flex items-center gap-1.5 transition-all">
-            <i data-lucide="server" class="w-3.5 h-3.5 text-[#7B4B27]"></i>
-            <span class="hidden md:inline">โฮสต์เมล</span>
+            <i data-lucide="mail-plus" class="w-3.5 h-3.5 text-[#7B4B27]"></i>
+            <span class="hidden md:inline">Gmail กลาง</span>
           </button>
           <button id="btnOpenChangePass" title="เปลี่ยนรหัสผ่านร้านค้า" class="p-2 rounded-xl border border-[#EADBC8] bg-[#FAF6F0] hover:bg-[#F3ECE2] text-[#7B4B27] transition-all">
             <i data-lucide="key" class="w-4 h-4"></i>
@@ -377,15 +377,15 @@
         <!-- Shop Name & Subtitle -->
         <h2 class="text-2xl sm:text-3xl font-bold text-[#4A3525]" id="heroShopName">Bunnieschi Shop</h2>
         <p class="text-xs sm:text-sm text-[#8C7A6B] mt-1 font-medium">
-          ระบบคลังเมลและรับรหัส OTP อัตโนมัติ (@bunnieschi.com)
+          ระบบคลังเมล Outlook / Hotmail และดึงรหัส OTP / ลิงก์ยืนยันผ่าน Gmail กลาง
         </p>
 
-        <!-- Host email badge -->
+        <!-- Central Gmail badge -->
         <div class="flex items-center justify-center gap-2 mt-4 pt-4 border-t border-[#EADBC8]/70">
-          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF9DB] text-[#7B4B27] border border-[#EADBC8] text-xs font-mono">
-            <i data-lucide="check-circle" class="w-3.5 h-3.5 text-emerald-600"></i>
-            <span>โฮสต์หลัก: <strong>mikibun@bunnieschi.com</strong></span>
-          </div>
+          <button type="button" id="heroGmailBadgeBtn" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF9DB] hover:bg-[#FEE440]/50 text-[#7B4B27] border border-[#EADBC8] text-xs font-mono transition-colors">
+            <i data-lucide="mail" class="w-3.5 h-3.5 text-[#D88390]" id="heroGmailIcon"></i>
+            <span id="heroGmailStatus">กำลังตรวจสอบการตั้งค่า Gmail กลาง...</span>
+          </button>
         </div>
 
       </section>
@@ -486,7 +486,7 @@
           <!-- Create Button -->
           <button type="button" id="btnOpenCreateModal" class="px-4 py-2 bg-[#7B4B27] hover:bg-[#583116] text-white rounded-xl text-xs font-bold shadow-sm transition-all flex items-center justify-center gap-1.5 whitespace-nowrap">
             <i data-lucide="plus-circle" class="w-4 h-4"></i>
-            <span>สร้างเมลใหม่ @bunnieschi.com</span>
+            <span>เพิ่มเมล Outlook / Hotmail</span>
           </button>
         </div>
 
@@ -506,7 +506,7 @@
           <table class="w-full text-left text-xs">
             <thead class="bg-[#F8F3EC] text-[#583116] border-b-2 border-[#EADBC8] font-bold text-[11px]">
               <tr>
-                <th class="py-3 px-4">อีเมล (@bunnieschi.com)</th>
+                <th class="py-3 px-4">อีเมล (Outlook / Hotmail)</th>
                 <th class="py-3 px-4">รหัสผ่าน</th>
                 <th class="py-3 px-4">แอปพรีเมี่ยม (หลายแอป)</th>
                 <th class="py-3 px-4">อายุแอค</th>
@@ -521,7 +521,7 @@
                 <td colspan="8" class="py-12 text-center text-[#8C7A6B]">
                   <div class="flex flex-col items-center justify-center gap-2">
                     <i data-lucide="inbox" class="w-8 h-8 text-[#8C7A6B]"></i>
-                    <span>ยังไม่มีบัญชีที่สร้างไว้ในร้านของคุณ กดปุ่ม "สร้างเมลใหม่" เพื่อเริ่มต้น</span>
+                    <span>ยังไม่มีบัญชีที่เพิ่มไว้ในร้านของคุณ กดปุ่ม "เพิ่มเมล Outlook / Hotmail" เพื่อเริ่มต้น</span>
                   </div>
                 </td>
               </tr>
@@ -553,6 +553,7 @@
                 <label for="emailInput" class="block font-semibold text-[#583116] mb-1">ที่อยู่อีเมล</label>
                 <input type="email" id="emailInput" placeholder="user@gmail.com หรืออื่นๆ" required
                   class="w-full px-3 py-2 bg-[#FAF6F0] border-2 border-[#EADBC8] rounded-xl font-mono text-[#4A3525]">
+                <p class="text-[10px] text-[#8C7A6B] mt-1">* สำหรับ Outlook/Hotmail แนะนำใช้แท็บ "จัดการเมลพรีเมี่ยม" + ตั้ง Forward เข้า Gmail กลาง (เพราะ Microsoft ปิด IMAP ด้วยรหัสผ่านปกติ)</p>
               </div>
 
               <div>
@@ -620,28 +621,31 @@
       <div class="flex items-center justify-between border-b-2 border-[#EADBC8] pb-3">
         <div class="flex items-center gap-2">
           <i data-lucide="plus-circle" class="w-5 h-5 text-[#7B4B27]"></i>
-          <h3 class="font-bold text-base text-[#4A3525]">สร้างเมลพรีเมี่ยม @bunnieschi.com</h3>
+          <h3 class="font-bold text-base text-[#4A3525]">เพิ่มบัญชี Outlook / Hotmail</h3>
         </div>
         <button id="btnCloseCreateModal" class="text-[#8C7A6B] hover:text-[#4A3525]"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
 
       <form id="createAccountForm" class="space-y-4 text-xs">
-        <!-- Email Prefix -->
+        <!-- Full Email Address (Outlook / Hotmail) -->
         <div>
           <label class="block font-semibold text-[#583116] mb-1 flex items-center justify-between">
-            <span>ชื่ออีเมล</span>
-            <button type="button" id="btnRandomPrefix" class="text-[11px] text-[#D88390] hover:underline flex items-center gap-1 font-bold">
-              <i data-lucide="shuffle" class="w-3 h-3"></i>
-              <span>สุ่มชื่อด่วน</span>
-            </button>
+            <span>อีเมล Outlook / Hotmail (กรอกเต็ม)</span>
+            <span class="text-[10px] text-[#8C7A6B] font-normal">วางแบบ email:pass หรือ email|pass แยกให้อัตโนมัติ</span>
           </label>
-          <div class="flex items-center">
-            <input type="text" id="inputEmailPrefix" placeholder="เช่น netflix_th01" required
-              class="flex-1 px-3 py-2.5 bg-[#FAF6F0] border-2 border-[#EADBC8] rounded-l-2xl font-mono text-[#4A3525] focus:outline-none focus:border-[#7B4B27]">
-            <span class="px-3.5 py-2.5 bg-[#FFF9DB] border-2 border-l-0 border-[#EADBC8] rounded-r-2xl font-mono text-[#7B4B27] font-bold">
-              @bunnieschi.com
-            </span>
+          <input type="text" id="inputEmailPrefix" placeholder="เช่น netflix_th01@outlook.com หรือ name@hotmail.com" required
+            class="w-full px-3 py-2.5 bg-[#FAF6F0] border-2 border-[#EADBC8] rounded-2xl font-mono text-[#4A3525] focus:outline-none focus:border-[#7B4B27]">
+          <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+            <span class="text-[10px] text-[#8C7A6B]">เติมด่วน:</span>
+            <button type="button" class="btn-quick-domain px-2 py-0.5 rounded-lg bg-[#FFF9DB] hover:bg-[#FEE440]/60 border border-[#F9D776] text-[#7B4B27] font-mono text-[10px] font-bold" data-domain="outlook.com">@outlook.com</button>
+            <button type="button" class="btn-quick-domain px-2 py-0.5 rounded-lg bg-[#FDE8EC] hover:bg-[#F4ACB7]/60 border border-[#F4ACB7] text-[#7B4B27] font-mono text-[10px] font-bold" data-domain="hotmail.com">@hotmail.com</button>
+            <button type="button" class="btn-quick-domain px-2 py-0.5 rounded-lg bg-[#FAF6F0] hover:bg-[#EADBC8]/60 border border-[#EADBC8] text-[#7B4B27] font-mono text-[10px] font-bold" data-domain="live.com">@live.com</button>
+            <button type="button" id="btnRandomPrefix" class="ml-auto text-[10px] text-[#D88390] hover:underline flex items-center gap-1 font-bold hidden">
+              <i data-lucide="shuffle" class="w-3 h-3"></i>
+              <span>สุ่ม</span>
+            </button>
           </div>
+          <p class="text-[10px] text-[#8C7A6B] mt-1">* อย่าลืมตั้ง Forwarding ใน Outlook/Hotmail นี้ส่งต่อไปที่ Gmail กลางของร้าน</p>
         </div>
 
         <!-- Password -->
@@ -820,50 +824,72 @@
     </div>
   </div>
 
-  <!-- Modal: ตั้งค่าเซิร์ฟเวอร์โดเมน -->
+  <!-- Modal: ตั้งค่า Gmail กลาง (รับเมล Forward จาก Outlook / Hotmail) -->
   <div id="modalDomainSettings" class="fixed inset-0 bg-[#4A3525]/40 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-    <div class="bg-white border-2 border-[#EADBC8] rounded-3xl max-w-lg w-full p-6 shadow-xl space-y-4 text-xs">
+    <div class="bg-white border-2 border-[#EADBC8] rounded-3xl max-w-lg w-full p-6 shadow-xl space-y-4 text-xs max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-[#EADBC8] pb-2">
-        <h3 class="font-bold text-sm text-[#4A3525]">ตั้งค่าโฮสต์เมลร้านค้า</h3>
+        <h3 class="font-bold text-sm text-[#4A3525]">ตั้งค่า Gmail กลาง (รับเมล Forward)</h3>
         <button id="btnCloseDomainSettings" class="text-[#8C7A6B] hover:text-[#4A3525]"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
 
-      <form id="domainSettingsForm" class="space-y-3">
-        <div class="grid grid-cols-3 gap-2">
-          <div class="col-span-2">
-            <label class="block font-semibold text-[#583116] mb-1">IMAP Host</label>
-            <input type="text" id="setImapHost" value="imap.secureserver.net" required
-              class="w-full px-3 py-2 bg-[#FAF6F0] border-2 border-[#EADBC8] rounded-xl font-mono text-[#4A3525]">
-          </div>
-          <div>
-            <label class="block font-semibold text-[#583116] mb-1">Port</label>
-            <input type="number" id="setImapPort" value="993" required
-              class="w-full px-3 py-2 bg-[#FAF6F0] border-2 border-[#EADBC8] rounded-xl font-mono text-[#4A3525]">
-          </div>
-        </div>
+      <div class="p-3 bg-[#FDE8EC]/60 border border-[#F4ACB7] rounded-2xl space-y-1 text-[11px] text-[#583116]">
+        <p class="font-bold text-[#7B4B27]">วิธีตั้งค่า (ทำครั้งเดียวต่อร้าน):</p>
+        <p>1. ในบัญชี <strong>Gmail กลาง</strong> เปิด <strong>การยืนยันแบบ 2 ขั้นตอน</strong> และเปิด IMAP</p>
+        <p>2. สร้าง <strong>App Password (16 หลัก)</strong> ที่ <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer" class="text-[#D88390] underline font-bold">myaccount.google.com/apppasswords</a></p>
+        <p>3. ในแต่ละเมล <strong>Outlook / Hotmail</strong> ตั้ง <strong>Settings → Mail → Forwarding</strong> ส่งมาที่ Gmail นี้</p>
+      </div>
 
-        <div class="p-3 bg-[#FFF9DB] border-2 border-[#F9D776] rounded-2xl space-y-2">
+      <form id="domainSettingsForm" class="space-y-3">
+        <div class="p-3 bg-[#FFF9DB] border-2 border-[#F9D776] rounded-2xl space-y-2.5">
           <label class="flex items-center gap-2 cursor-pointer font-bold text-[#7B4B27]">
             <input type="checkbox" id="setUseCatchAll" checked class="rounded border-[#EADBC8] text-[#7B4B27]">
-            <span>เปิดใช้ระบบกล่องรวม Catch-All</span>
+            <span>ใช้ Gmail กลางดึง OTP / ลิงก์จากทุกเมลที่ Forward มา</span>
           </label>
-          <div id="catchAllInputs" class="space-y-2 pt-1 border-t border-[#EADBC8]">
+          <div id="catchAllInputs" class="space-y-2 pt-2 border-t border-[#EADBC8]">
             <div>
-              <label class="block font-semibold text-[#583116] mb-0.5">อีเมลโฮสต์กลาง</label>
-              <input type="email" id="setCatchAllEmail" value="mikibun@bunnieschi.com"
+              <label class="block font-semibold text-[#583116] mb-0.5">อีเมล Gmail กลาง</label>
+              <input type="email" id="setCatchAllEmail" value="" placeholder="yourshop@gmail.com" required
                 class="w-full px-3 py-2 bg-white border-2 border-[#EADBC8] rounded-xl font-mono text-[#4A3525]">
             </div>
             <div>
-              <label class="block font-semibold text-[#583116] mb-0.5">รหัสผ่านของโฮสต์กลาง</label>
-              <input type="password" id="setCatchAllPassword" value="pamcake2547" placeholder="รหัสผ่านอีเมลโฮสต์กลาง"
+              <label class="block font-semibold text-[#583116] mb-0.5 flex items-center justify-between">
+                <span>App Password 16 หลัก (ไม่ใช่รหัสผ่านปกติ)</span>
+                <span id="savedPassHint" class="hidden text-[10px] text-emerald-700 font-bold">✓ บันทึกไว้แล้ว</span>
+              </label>
+              <input type="password" id="setCatchAllPassword" value="" placeholder="abcd efgh ijkl mnop (เว้นว่างถ้าไม่เปลี่ยน)"
                 class="w-full px-3 py-2 bg-white border-2 border-[#EADBC8] rounded-xl font-mono text-[#4A3525]">
             </div>
           </div>
         </div>
 
-        <button type="submit" class="w-full py-2.5 rounded-xl btn-cute-primary font-bold">
-          บันทึกการตั้งค่า
-        </button>
+        <details class="bg-[#FAF6F0] border border-[#EADBC8] rounded-xl p-2.5">
+          <summary class="cursor-pointer font-semibold text-[#7B4B27] text-[11px]">ตั้งค่าเซิร์ฟเวอร์ IMAP (ค่าเริ่มต้นคือ Gmail)</summary>
+          <div class="grid grid-cols-3 gap-2 mt-2">
+            <div class="col-span-2">
+              <label class="block font-semibold text-[#583116] mb-1">IMAP Host</label>
+              <input type="text" id="setImapHost" value="imap.gmail.com" required
+                class="w-full px-3 py-2 bg-white border-2 border-[#EADBC8] rounded-xl font-mono text-[#4A3525]">
+            </div>
+            <div>
+              <label class="block font-semibold text-[#583116] mb-1">Port</label>
+              <input type="number" id="setImapPort" value="993" required
+                class="w-full px-3 py-2 bg-white border-2 border-[#EADBC8] rounded-xl font-mono text-[#4A3525]">
+            </div>
+          </div>
+        </details>
+
+        <div id="imapTestStatus" class="hidden p-2.5 rounded-xl text-[11px] font-semibold border"></div>
+
+        <div class="flex gap-2">
+          <button type="button" id="btnTestImap" class="flex-1 py-2.5 rounded-xl btn-cute-pink font-bold flex items-center justify-center gap-1.5">
+            <i data-lucide="plug-zap" class="w-4 h-4"></i>
+            <span>ทดสอบเชื่อมต่อ</span>
+          </button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl btn-cute-primary font-bold flex items-center justify-center gap-1.5">
+            <i data-lucide="save" class="w-4 h-4"></i>
+            <span>บันทึกการตั้งค่า</span>
+          </button>
+        </div>
       </form>
     </div>
   </div>
@@ -1005,6 +1031,12 @@ const setUseCatchAll = document.getElementById('setUseCatchAll');
 const catchAllInputs = document.getElementById('catchAllInputs');
 const setCatchAllEmail = document.getElementById('setCatchAllEmail');
 const setCatchAllPassword = document.getElementById('setCatchAllPassword');
+const savedPassHint = document.getElementById('savedPassHint');
+const btnTestImap = document.getElementById('btnTestImap');
+const imapTestStatus = document.getElementById('imapTestStatus');
+const heroGmailBadgeBtn = document.getElementById('heroGmailBadgeBtn');
+const heroGmailStatus = document.getElementById('heroGmailStatus');
+const heroGmailIcon = document.getElementById('heroGmailIcon');
 
 // Change Password Modal
 const modalChangePass = document.getElementById('modalChangePass');
@@ -1073,10 +1105,41 @@ function setupEventListeners() {
     if (e.target === modalCreateAccount) modalCreateAccount.classList.add('hidden');
   });
 
-  btnRandomPrefix.addEventListener('click', () => {
-    const prefixes = ['mikibun+nf', 'mikibun+yt', 'mikibun+vip', 'mikibun+plus', 'netflix_th', 'bunnies_acc'];
-    inputEmailPrefix.value = prefixes[Math.floor(Math.random() * prefixes.length)] + Math.floor(100 + Math.random() * 900);
+  // Quick domain buttons (@outlook.com, @hotmail.com, @live.com)
+  document.querySelectorAll('.btn-quick-domain').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const domain = btn.getAttribute('data-domain');
+      const currentVal = inputEmailPrefix.value.trim();
+      const baseName = currentVal.includes('@') ? currentVal.split('@')[0] : currentVal;
+      inputEmailPrefix.value = baseName ? `${baseName}@${domain}` : `@${domain}`;
+      inputEmailPrefix.focus();
+      if (!baseName) {
+        inputEmailPrefix.setSelectionRange(0, 0);
+      }
+    });
   });
+
+  // Auto-split pasted "email:password" or "email|password"
+  inputEmailPrefix.addEventListener('paste', (e) => {
+    const text = (e.clipboardData || window.clipboardData).getData('text').trim();
+    if (text && text.includes('@') && (text.includes('|') || text.includes(':'))) {
+      const sep = text.includes('|') ? '|' : ':';
+      const parts = text.split(sep);
+      if (parts.length >= 2 && parts[0].includes('@') && parts[1].trim()) {
+        e.preventDefault();
+        inputEmailPrefix.value = parts[0].trim();
+        inputAccountPassword.value = parts[1].trim();
+        showToast('แยกอีเมลและรหัสผ่านให้อัตโนมัติแล้ว', 'info');
+      }
+    }
+  });
+
+  if (btnRandomPrefix) {
+    btnRandomPrefix.addEventListener('click', () => {
+      const prefixes = ['netflix_th', 'bunnies_acc', 'vip_mail', 'shop_mail'];
+      inputEmailPrefix.value = prefixes[Math.floor(Math.random() * prefixes.length)] + Math.floor(100 + Math.random() * 900) + '@outlook.com';
+    });
+  }
 
   btnRandomPassword.addEventListener('click', () => {
     inputAccountPassword.value = generateStrongPassword();
@@ -1141,8 +1204,10 @@ function setupEventListeners() {
     });
   }
 
-  // Domain Settings
+  // Central Gmail Settings
   btnOpenDomainSettings.addEventListener('click', openDomainSettingsModal);
+  if (heroGmailBadgeBtn) heroGmailBadgeBtn.addEventListener('click', openDomainSettingsModal);
+  if (btnTestImap) btnTestImap.addEventListener('click', handleTestImap);
   btnCloseDomainSettings.addEventListener('click', () => modalDomainSettings.classList.add('hidden'));
   modalDomainSettings.addEventListener('click', (e) => {
     if (e.target === modalDomainSettings) modalDomainSettings.classList.add('hidden');
@@ -1277,6 +1342,7 @@ async function checkAuth() {
       currentShop = data.shop;
       applyShopBranding(data.shop);
       showDashboardView();
+      await loadGmailStatusBadge();
       await loadAppPresets();
       await loadAccounts();
     } else {
@@ -1342,6 +1408,7 @@ async function handleLogin(e) {
     currentShop = data.shop;
     applyShopBranding(data.shop);
     showDashboardView();
+    await loadGmailStatusBadge();
     await loadAppPresets();
     await loadAccounts();
     showToast(`เข้าสู่ระบบร้าน "${data.shop.shopName}" สำเร็จ`, 'success');
@@ -1701,12 +1768,14 @@ function renderAccountsTable() {
       <!-- Last OTP -->
       <td class="py-3 px-4 font-mono">
         ${
-          acc.lastOtp
+          acc.lastOtp && acc.lastOtp.code
             ? `<button type="button" class="btn-copy-last-otp px-2 py-0.5 rounded-lg bg-[#FFF9DB] border border-[#F9D776] text-[#7B4B27] font-bold text-xs hover:bg-[#FEE440] transition-all flex items-center gap-1" title="คลิกเพื่อคัดลอก OTP">
-                <span>${acc.lastOtp.code}</span>
+                <span>${escapeHtml(acc.lastOtp.code)}</span>
                 <i data-lucide="copy" class="w-3 h-3 text-[#7B4B27]"></i>
               </button>`
-            : `<span class="text-[#8C7A6B] text-[11px]">-</span>`
+            : (acc.lastOtp && Array.isArray(acc.lastOtp.links) && acc.lastOtp.links.length > 0)
+              ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#FDE8EC] border border-[#F4ACB7] text-[#D88390] font-bold text-[10px]">มีลิงก์ยืนยัน</span>`
+              : `<span class="text-[#8C7A6B] text-[11px]">-</span>`
         }
       </td>
 
@@ -1785,13 +1854,19 @@ function formatDurationBadge(duration, custom) {
 // Create Account Submit
 async function handleCreateAccount(e) {
   e.preventDefault();
-  const emailPrefix = inputEmailPrefix.value.trim();
+  const email = inputEmailPrefix.value.trim();
   const password = inputAccountPassword.value.trim();
   const note = inputAccountNote.value.trim();
   const durationCustom = inputCustomDuration.value.trim();
 
-  if (!emailPrefix || !password) {
-    showToast('กรุณากรอกชื่ออีเมลและรหัสผ่าน', 'error');
+  if (!email || !password) {
+    showToast('กรุณากรอกอีเมล Outlook / Hotmail และรหัสผ่าน', 'error');
+    return;
+  }
+
+  if (!email.includes('@')) {
+    showToast('กรุณากรอกอีเมลเต็ม เช่น name@outlook.com หรือ name@hotmail.com', 'error');
+    inputEmailPrefix.focus();
     return;
   }
 
@@ -1809,7 +1884,8 @@ async function handleCreateAccount(e) {
         'Authorization': `Bearer ${AUTH_TOKEN}`
       },
       body: JSON.stringify({
-        emailPrefix,
+        email,
+        emailPrefix: email,
         password,
         apps: selectedAppsArray,
         duration: createSelectedDuration,
@@ -1821,10 +1897,10 @@ async function handleCreateAccount(e) {
 
     const data = await res.json();
     if (!res.ok || !data.success) {
-      throw new Error(data.error || 'สร้างบัญชีไม่สำเร็จ');
+      throw new Error(data.error || 'เพิ่มบัญชีไม่สำเร็จ');
     }
 
-    showToast(`สร้างบัญชี ${data.account.email} สำเร็จเรียบร้อย`, 'success');
+    showToast(`เพิ่มบัญชี ${data.account.email} สำเร็จเรียบร้อย`, 'success');
     modalCreateAccount.classList.add('hidden');
     createAccountForm.reset();
     createSelectedApps = new Set(['Netflix']);
@@ -1860,7 +1936,14 @@ function openTargetedOtpModal(account) {
   activeTargetAccountId = account.id;
   targetEmailTitle.textContent = account.email;
   const appsList = Array.isArray(account.apps) ? account.apps.join(', ') : (account.app || 'ทั่วไป');
-  targetAppTag.textContent = `แอป: ${appsList} | อายุแอค: ${account.duration === '1_day' ? '1 วัน' : account.duration === '7_days' ? '7 วัน' : '30 วัน'}`;
+  const durLabel = account.duration === '1_day'
+    ? '1 วัน'
+    : account.duration === '7_days'
+    ? '7 วัน'
+    : account.duration === 'other'
+    ? (account.durationCustom || 'อื่นๆ')
+    : '30 วัน';
+  targetAppTag.textContent = `แอป: ${appsList} | อายุแอค: ${durLabel}`;
 
   modalTargetedOtp.classList.remove('hidden');
   fetchTargetedOtp(account.id);
@@ -2013,11 +2096,11 @@ function stopTargetAutoRefresh() {
 }
 
 // ==========================================
-// DOMAIN SETTINGS
+// CENTRAL GMAIL SETTINGS (IMAP + APP PASSWORD)
 // ==========================================
 
-async function openDomainSettingsModal() {
-  modalDomainSettings.classList.remove('hidden');
+async function loadGmailStatusBadge() {
+  if (!heroGmailStatus) return;
   try {
     const res = await fetch('/api/settings', {
       headers: { 'Authorization': `Bearer ${AUTH_TOKEN}` }
@@ -2025,24 +2108,93 @@ async function openDomainSettingsModal() {
     const data = await res.json();
     if (data.success && data.settings) {
       const s = data.settings;
-      setImapHost.value = (s.imapHost && s.imapHost !== 'mail.bunnieschi.com') ? s.imapHost : 'imap.secureserver.net';
+      if (s.catchAllEmail && s.hasCatchAllPassword) {
+        heroGmailStatus.innerHTML = `Gmail กลาง: <strong>${escapeHtml(s.catchAllEmail)}</strong> (พร้อมดึง OTP)`;
+        if (heroGmailIcon) {
+          heroGmailIcon.setAttribute('data-lucide', 'check-circle');
+          heroGmailIcon.className = 'w-3.5 h-3.5 text-emerald-600';
+        }
+      } else {
+        heroGmailStatus.innerHTML = 'ยังไม่ได้ตั้งค่า Gmail กลาง — <strong>คลิกเพื่อตั้งค่า</strong>';
+        if (heroGmailIcon) {
+          heroGmailIcon.setAttribute('data-lucide', 'alert-circle');
+          heroGmailIcon.className = 'w-3.5 h-3.5 text-amber-600';
+        }
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+  } catch (e) {}
+}
+
+async function openDomainSettingsModal() {
+  modalDomainSettings.classList.remove('hidden');
+  if (imapTestStatus) imapTestStatus.classList.add('hidden');
+  try {
+    const res = await fetch('/api/settings', {
+      headers: { 'Authorization': `Bearer ${AUTH_TOKEN}` }
+    });
+    const data = await res.json();
+    if (data.success && data.settings) {
+      const s = data.settings;
+      setImapHost.value = s.imapHost || 'imap.gmail.com';
       setImapPort.value = s.imapPort || 993;
       setUseCatchAll.checked = s.useCatchAll !== undefined ? s.useCatchAll : true;
       catchAllInputs.classList.toggle('hidden', !setUseCatchAll.checked);
-      setCatchAllEmail.value = s.catchAllEmail || 'mikibun@bunnieschi.com';
-      setCatchAllPassword.value = s.catchAllPassword || 'pamcake2547';
+      setCatchAllEmail.value = s.catchAllEmail || '';
+      setCatchAllPassword.value = '';
+      if (savedPassHint) {
+        savedPassHint.classList.toggle('hidden', !s.hasCatchAllPassword);
+      }
     }
   } catch (e) {}
+}
+
+async function handleTestImap() {
+  if (!imapTestStatus) return;
+  imapTestStatus.classList.remove('hidden');
+  imapTestStatus.className = 'p-2.5 rounded-xl text-[11px] font-semibold border bg-[#FAF6F0] border-[#EADBC8] text-[#7B4B27]';
+  imapTestStatus.textContent = 'กำลังทดสอบเชื่อมต่อ Gmail...';
+  btnTestImap.disabled = true;
+
+  try {
+    const res = await fetch('/api/settings/test-imap', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${AUTH_TOKEN}`
+      },
+      body: JSON.stringify({
+        imapHost: setImapHost.value.trim() || 'imap.gmail.com',
+        imapPort: parseInt(setImapPort.value.trim(), 10) || 993,
+        catchAllEmail: setCatchAllEmail.value.trim(),
+        catchAllPassword: setCatchAllPassword.value.trim()
+      })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      throw new Error(data.error || 'เชื่อมต่อไม่สำเร็จ');
+    }
+    imapTestStatus.className = 'p-2.5 rounded-xl text-[11px] font-semibold border bg-emerald-50 border-emerald-200 text-emerald-800';
+    imapTestStatus.textContent = `✓ ${data.message}`;
+    showToast('ทดสอบเชื่อมต่อ Gmail สำเร็จ!', 'success');
+  } catch (err) {
+    imapTestStatus.className = 'p-2.5 rounded-xl text-[11px] font-semibold border bg-rose-50 border-rose-200 text-rose-700';
+    imapTestStatus.textContent = `✗ ${err.message}`;
+    showToast(err.message, 'error');
+  } finally {
+    btnTestImap.disabled = false;
+  }
 }
 
 async function handleSaveSettings(e) {
   e.preventDefault();
   const payload = {
-    imapHost: setImapHost.value.trim(),
+    domain: 'outlook.com',
+    imapHost: setImapHost.value.trim() || 'imap.gmail.com',
     imapPort: parseInt(setImapPort.value.trim(), 10) || 993,
     useCatchAll: setUseCatchAll.checked,
-    catchAllEmail: setCatchAllEmail.value.trim() || 'mikibun@bunnieschi.com',
-    catchAllPassword: setCatchAllPassword.value.trim() || 'pamcake2547'
+    catchAllEmail: setCatchAllEmail.value.trim(),
+    catchAllPassword: setCatchAllPassword.value.trim()
   };
 
   try {
@@ -2057,8 +2209,9 @@ async function handleSaveSettings(e) {
     const data = await res.json();
     if (!res.ok || !data.success) throw new Error(data.error || 'บันทึกการตั้งค่าไม่สำเร็จ');
 
-    showToast('บันทึกการตั้งค่าเซิร์ฟเวอร์เรียบร้อย', 'success');
+    showToast('บันทึกการตั้งค่า Gmail กลางเรียบร้อย', 'success');
     modalDomainSettings.classList.add('hidden');
+    await loadGmailStatusBadge();
   } catch (err) {
     showToast(err.message, 'error');
   }

@@ -348,7 +348,7 @@ app.post(['/api/shop/profile', '/shop/profile'], requireAuth, async (req, res) =
 });
 
 // ====================================================================
-// 2. DOMAIN SETTINGS & APP PRESETS (Scoped by shopId)
+// 2. CENTRAL GMAIL (IMAP) SETTINGS & APP PRESETS (Scoped by shopId)
 // ====================================================================
 
 app.get('/api/settings', requireAuth, async (req, res) => {
@@ -357,7 +357,14 @@ app.get('/api/settings', requireAuth, async (req, res) => {
     res.json({
       success: true,
       settings: {
-        ...settings,
+        domain: settings.domain || 'outlook.com',
+        imapHost: settings.imapHost || 'imap.gmail.com',
+        imapPort: settings.imapPort || 993,
+        imapSecure: settings.imapSecure !== undefined ? Boolean(settings.imapSecure) : true,
+        rejectUnauthorized: Boolean(settings.rejectUnauthorized),
+        useCatchAll: settings.useCatchAll !== undefined ? Boolean(settings.useCatchAll) : true,
+        catchAllEmail: settings.catchAllEmail || '',
+        catchAllPassword: '',
         hasCatchAllPassword: Boolean(settings.catchAllPassword)
       }
     });
@@ -379,22 +386,100 @@ app.post('/api/settings', requireAuth, async (req, res) => {
     catchAllPassword
   } = req.body;
 
+  const cleanEmail = (catchAllEmail !== undefined ? catchAllEmail : current.catchAllEmail || '').trim();
+  const cleanHost = (imapHost || current.imapHost || 'imap.gmail.com').trim();
+  let cleanPass = current.catchAllPassword || '';
+  if (typeof catchAllPassword === 'string' && catchAllPassword.trim() !== '') {
+    cleanPass = cleanHost.toLowerCase().includes('gmail')
+      ? catchAllPassword.replace(/\s+/g, '')
+      : catchAllPassword.trim();
+  }
+
   const updated = {
-    domain: (domain || current.domain || 'bunnieschi.com').trim(),
-    imapHost: (imapHost || current.imapHost || 'imap.secureserver.net').trim(),
+    domain: (domain || current.domain || 'outlook.com').trim(),
+    imapHost: cleanHost,
     imapPort: parseInt(imapPort, 10) || 993,
     imapSecure: imapSecure !== undefined ? Boolean(imapSecure) : true,
     rejectUnauthorized: Boolean(rejectUnauthorized),
     useCatchAll: useCatchAll !== undefined ? Boolean(useCatchAll) : true,
-    catchAllEmail: (catchAllEmail !== undefined ? catchAllEmail : current.catchAllEmail || 'mikibun@bunnieschi.com').trim(),
-    catchAllPassword: (catchAllPassword !== undefined && catchAllPassword !== '' ? catchAllPassword : current.catchAllPassword || 'pamcake2547').trim()
+    catchAllEmail: cleanEmail,
+    catchAllPassword: cleanPass
   };
 
   try {
     await db.saveSettings(req.user.shopId, updated);
-    res.json({ success: true, message: 'บันทึกการตั้งค่าโดเมนเรียบร้อย', settings: updated });
+    res.json({
+      success: true,
+      message: 'บันทึกการตั้งค่า Gmail กลางเรียบร้อย',
+      settings: {
+        ...updated,
+        catchAllPassword: '',
+        hasCatchAllPassword: Boolean(updated.catchAllPassword)
+      }
+    });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Test Central Gmail IMAP Connection
+app.post('/api/settings/test-imap', requireAuth, async (req, res) => {
+  const current = await db.getSettings(req.user.shopId);
+  const { imapHost, imapPort, catchAllEmail, catchAllPassword } = req.body || {};
+
+  const host = (imapHost || current.imapHost || 'imap.gmail.com').trim();
+  const port = parseInt(imapPort || current.imapPort, 10) || 993;
+  const authUser = (catchAllEmail !== undefined && catchAllEmail.trim() !== '' ? catchAllEmail : current.catchAllEmail || '').trim();
+  let authPass = (typeof catchAllPassword === 'string' && catchAllPassword.trim() !== '')
+    ? catchAllPassword.trim()
+    : (current.catchAllPassword || '').trim();
+
+  if (host.toLowerCase().includes('gmail')) {
+    authPass = authPass.replace(/\s+/g, '');
+  }
+
+  if (!authUser || !authPass) {
+    return res.status(400).json({
+      success: false,
+      error: 'กรุณากรอกอีเมล Gmail กลางและ App Password 16 หลักให้ครบก่อนทดสอบ'
+    });
+  }
+
+  const client = new ImapFlow({
+    host,
+    port,
+    secure: true,
+    auth: { user: authUser, pass: authPass },
+    tls: { rejectUnauthorized: false },
+    logger: false,
+    connectionTimeout: 12000,
+    greetingTimeout: 12000
+  });
+
+  try {
+    await client.connect();
+    const lock = await client.getMailboxLock('INBOX');
+    let totalMessages = 0;
+    try {
+      totalMessages = client.mailbox.exists || 0;
+    } finally {
+      lock.release();
+    }
+    return res.json({
+      success: true,
+      totalMessages,
+      message: `เชื่อมต่อ ${authUser} สำเร็จ! พบจดหมายใน INBOX ทั้งหมด ${totalMessages} ฉบับ`
+    });
+  } catch (err) {
+    let msg = err.message || 'ไม่สามารถเชื่อมต่อ IMAP ได้';
+    if (err.authenticationFailed || /invalid credentials|auth|login|password/i.test(msg)) {
+      msg = 'เข้าสู่ระบบไม่สำเร็จ: หากใช้ Gmail กรุณาใช้ App Password 16 หลัก (ไม่ใช่รหัสผ่าน Gmail ปกติ) และเปิดยืนยันตัวตน 2 ขั้นตอนแล้ว';
+    } else if (/ENOTFOUND|ETIMEDOUT|ECONNREFUSED/i.test(msg)) {
+      msg = `ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ ${host}:${port}`;
+    }
+    return res.status(400).json({ success: false, error: msg });
+  } finally {
+    try { await client.logout(); } catch (e) {}
   }
 });
 
@@ -437,11 +522,12 @@ app.get('/api/accounts', requireAuth, async (req, res) => {
   }
 });
 
-// Create Account
+// Create Account (Supports full Outlook / Hotmail / any email address)
 app.post('/api/accounts', requireAuth, async (req, res) => {
   const shopId = req.user.shopId;
   const settings = await db.getSettings(shopId);
   const {
+    email,
     emailPrefix,
     password,
     apps = [],
@@ -451,23 +537,30 @@ app.post('/api/accounts', requireAuth, async (req, res) => {
     status = 'active'
   } = req.body;
 
-  if (!emailPrefix || !emailPrefix.trim()) {
-    return res.status(400).json({ success: false, error: 'กรุณาระบุชื่ออีเมล' });
+  const rawEmailInput = (email || emailPrefix || '').trim().toLowerCase();
+  if (!rawEmailInput) {
+    return res.status(400).json({ success: false, error: 'กรุณาระบุอีเมลบัญชี (เช่น user@outlook.com หรือ user@hotmail.com)' });
   }
   if (!password || !password.trim()) {
     return res.status(400).json({ success: false, error: 'กรุณาระบุรหัสผ่านของบัญชี' });
   }
 
-  let cleanPrefix = emailPrefix.trim().toLowerCase();
-  if (cleanPrefix.includes('@')) {
-    cleanPrefix = cleanPrefix.split('@')[0];
+  let fullEmail = rawEmailInput;
+  if (!fullEmail.includes('@')) {
+    const defaultDomain = (settings.domain && settings.domain !== 'bunnieschi.com') ? settings.domain : 'outlook.com';
+    fullEmail = `${fullEmail}@${defaultDomain}`;
   }
 
-  const fullEmail = `${cleanPrefix}@${settings.domain}`;
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailRegex.test(fullEmail)) {
+    return res.status(400).json({ success: false, error: 'รูปแบบอีเมลไม่ถูกต้อง (ตัวอย่าง: name@outlook.com)' });
+  }
+
+  const cleanPrefix = fullEmail.split('@')[0];
 
   // Check duplicate inside this shop's accounts
   const existingAccounts = await db.getAccounts(shopId);
-  if (existingAccounts.some(acc => acc.email.toLowerCase() === fullEmail.toLowerCase())) {
+  if (existingAccounts.some(acc => (acc.email || '').toLowerCase() === fullEmail.toLowerCase())) {
     return res.status(400).json({ success: false, error: `อีเมล ${fullEmail} มีอยู่ในระบบร้านของคุณแล้ว` });
   }
 
@@ -495,7 +588,7 @@ app.post('/api/accounts', requireAuth, async (req, res) => {
 
   try {
     await db.createAccount(shopId, newAccount);
-    res.json({ success: true, message: `สร้างบัญชี ${fullEmail} สำเร็จ`, account: newAccount });
+    res.json({ success: true, message: `เพิ่มบัญชี ${fullEmail} สำเร็จ`, account: newAccount });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
@@ -620,8 +713,116 @@ app.post(['/api/webhook/email', '/webhook/email'], async (req, res) => {
 });
 
 // ====================================================================
-// 4. TARGETED ACCOUNT OTP FETCH (Scoped by shopId)
+// 4. TARGETED ACCOUNT OTP & LINK FETCH (Via Central Gmail IMAP)
 // ====================================================================
+
+function buildCachedOtpResponse(account) {
+  return {
+    success: true,
+    hasEmail: true,
+    fromCache: true,
+    accountEmail: account.email,
+    accountApps: account.apps || [account.app || 'Other'],
+    accountDuration: account.duration || '30_days',
+    data: {
+      subject: account.lastOtp.subject || '(อีเมลล่าสุดที่บันทึกไว้)',
+      from: account.lastOtp.from || 'Cached Email',
+      to: account.email,
+      date: account.lastOtp.date || new Date(),
+      otp: account.lastOtp.code || '',
+      allOtps: account.lastOtp.allOtps || (account.lastOtp.code ? [account.lastOtp.code] : []),
+      links: account.lastOtp.links || [],
+      snippet: account.lastOtp.bodyText ? account.lastOtp.bodyText.slice(0, 300) : (account.lastOtp.code ? `OTP: ${account.lastOtp.code}` : ''),
+      bodyText: account.lastOtp.bodyText || '',
+      bodyHtml: account.lastOtp.bodyHtml || (account.lastOtp.code ? `<div>OTP: <strong>${escapeHtml(account.lastOtp.code)}</strong></div>` : '')
+    }
+  };
+}
+
+function getHeaderText(headers, name) {
+  if (!headers || !headers.get) return '';
+  const val = headers.get(name);
+  if (!val) return '';
+  if (typeof val === 'string') return val;
+  if (Array.isArray(val)) return val.map(v => (typeof v === 'string' ? v : (v.text || JSON.stringify(v)))).join(' ');
+  if (typeof val === 'object') return val.text || JSON.stringify(val);
+  return String(val);
+}
+
+function scoreMessageMatch(parsed, targetEmail, targetPrefix) {
+  const toField = (parsed.to ? (parsed.to.text || '') : '').toLowerCase();
+  const ccField = (parsed.cc ? (parsed.cc.text || '') : '').toLowerCase();
+  const fromField = (parsed.from ? (parsed.from.text || '') : '').toLowerCase();
+  const replyToField = (parsed.replyTo ? (parsed.replyTo.text || '') : '').toLowerCase();
+  const subjectField = (parsed.subject || '').toLowerCase();
+
+  const headerParts = [
+    toField,
+    ccField,
+    fromField,
+    replyToField,
+    getHeaderText(parsed.headers, 'delivered-to'),
+    getHeaderText(parsed.headers, 'x-original-to'),
+    getHeaderText(parsed.headers, 'x-forwarded-to'),
+    getHeaderText(parsed.headers, 'x-forwarded-for'),
+    getHeaderText(parsed.headers, 'resent-to'),
+    getHeaderText(parsed.headers, 'x-envelope-to')
+  ].join(' ').toLowerCase();
+
+  const bodyStr = ((parsed.text || '') + ' ' + (parsed.html || '')).toLowerCase();
+
+  if (targetEmail && headerParts.includes(targetEmail)) return 3;
+  if (targetEmail && (subjectField.includes(targetEmail) || bodyStr.includes(targetEmail))) return 2;
+
+  // Fallback to prefix match only when prefix is distinctive (length >= 4)
+  if (targetPrefix && targetPrefix.length >= 4) {
+    if (headerParts.includes(targetPrefix) || bodyStr.includes(targetPrefix)) return 1;
+  }
+  return 0;
+}
+
+async function findLatestEmailInMailbox(client, mailboxName, targetEmail, targetPrefix) {
+  let lock;
+  try {
+    lock = await client.getMailboxLock(mailboxName);
+  } catch (e) {
+    return null;
+  }
+
+  try {
+    const totalMessages = client.mailbox.exists || 0;
+    if (totalMessages === 0) return null;
+
+    // Inspect newest messages first (up to 35 per folder)
+    const checkCount = Math.min(35, totalMessages);
+    const startSeq = totalMessages - checkCount + 1;
+    let bestPrefixMatch = null;
+
+    for (let seq = totalMessages; seq >= startSeq; seq--) {
+      try {
+        const msg = await client.fetchOne(seq, { source: true, internalDate: true });
+        if (!msg || !msg.source) continue;
+
+        const parsed = await simpleParser(msg.source);
+        const score = scoreMessageMatch(parsed, targetEmail, targetPrefix);
+
+        if (score >= 2) {
+          // Strong match on full email address — return immediately (newest first!)
+          return { seq, mailbox: mailboxName, parsed, internalDate: msg.internalDate };
+        }
+        if (score === 1 && !bestPrefixMatch) {
+          bestPrefixMatch = { seq, mailbox: mailboxName, parsed, internalDate: msg.internalDate };
+        }
+      } catch (itemErr) {
+        // Ignore individual corrupt message and continue scanning
+      }
+    }
+
+    return bestPrefixMatch;
+  } finally {
+    lock.release();
+  }
+}
 
 app.post('/api/accounts/:id/fetch-otp', requireAuth, async (req, res) => {
   const { id } = req.params;
@@ -632,47 +833,27 @@ app.post('/api/accounts/:id/fetch-otp', requireAuth, async (req, res) => {
     return res.status(404).json({ success: false, error: 'ไม่พบบัญชีที่ระบุในร้านของคุณ' });
   }
 
-  // 1. If an email or OTP was received via Cloudflare Webhook, return it immediately
-  if (account.lastOtp && (account.lastOtp.code || (account.lastOtp.links && account.lastOtp.links.length > 0) || account.lastOtp.subject)) {
-    return res.json({
-      success: true,
-      hasEmail: true,
-      accountEmail: account.email,
-      accountApps: account.apps || [account.app || 'Other'],
-      accountDuration: account.duration || '30_days',
-      data: {
-        subject: account.lastOtp.subject || '(ได้รับอีเมลจาก Cloudflare)',
-        from: account.lastOtp.from || 'Cloudflare Inbound',
-        to: account.email,
-        date: account.lastOtp.date || new Date(),
-        otp: account.lastOtp.code || '',
-        allOtps: account.lastOtp.allOtps || (account.lastOtp.code ? [account.lastOtp.code] : []),
-        links: account.lastOtp.links || [],
-        snippet: account.lastOtp.bodyText ? account.lastOtp.bodyText.slice(0, 300) : (account.lastOtp.code ? `OTP: ${account.lastOtp.code}` : ''),
-        bodyText: account.lastOtp.bodyText || '',
-        bodyHtml: account.lastOtp.bodyHtml || (account.lastOtp.code ? `<div>OTP: <strong>${account.lastOtp.code}</strong></div>` : '')
-      }
-    });
+  const settings = await db.getSettings(shopId);
+  const host = (settings.imapHost || 'imap.gmail.com').trim();
+  const port = parseInt(settings.imapPort, 10) || 993;
+  const authUser = (settings.catchAllEmail || '').trim();
+  let authPass = (settings.catchAllPassword || '').trim();
+  if (host.toLowerCase().includes('gmail')) {
+    authPass = authPass.replace(/\s+/g, '');
   }
 
-  const settings = await db.getSettings(shopId);
-
-  // Embedded hardcoded defaults as requested by user
-  let host = settings.imapHost || 'imap.secureserver.net';
-  if (!host || host === 'mail.bunnieschi.com') host = 'imap.secureserver.net';
-
-  let port = parseInt(settings.imapPort, 10) || 993;
-  let authUser = (settings.catchAllEmail || 'mikibun@bunnieschi.com').trim();
-  let authPass = (settings.catchAllPassword || 'pamcake2547').trim();
-
-  // If host is GoDaddy secureserver, user account is mikibun@bunnieschi.com
-  if (host.includes('secureserver.net')) {
-    if (authUser.toLowerCase().includes('@gmail.com') || !authUser) {
-      authUser = 'mikibun@bunnieschi.com';
+  // If shop has not configured their central Gmail yet
+  if (!authUser || !authPass) {
+    if (account.lastOtp && (account.lastOtp.code || (account.lastOtp.links && account.lastOtp.links.length > 0) || account.lastOtp.subject)) {
+      return res.json(buildCachedOtpResponse(account));
     }
-    if (!authPass) {
-      authPass = 'pamcake2547';
-    }
+    return res.json({
+      success: true,
+      hasEmail: false,
+      needsSetup: true,
+      accountEmail: account.email,
+      message: 'ยังไม่ได้ตั้งค่า Gmail กลางของร้าน — กรุณากดปุ่ม "Gmail กลาง" ด้านบน แล้วกรอกอีเมล Gmail กับ App Password 16 หลัก'
+    });
   }
 
   const client = new ImapFlow({
@@ -688,175 +869,99 @@ app.post('/api/accounts/:id/fetch-otp', requireAuth, async (req, res) => {
 
   try {
     await client.connect();
-    const lock = await client.getMailboxLock('INBOX');
 
-    try {
-      const mailbox = client.mailbox;
-      const totalMessages = mailbox.exists || 0;
+    const targetEmail = (account.email || '').toLowerCase();
+    const targetPrefix = (account.emailPrefix || targetEmail.split('@')[0] || '').toLowerCase();
 
-      if (totalMessages === 0) {
-        return res.json({
-          success: true,
-          hasEmail: false,
-          accountEmail: account.email,
-          message: 'เชื่อมต่อกล่องจดหมายสำเร็จ แต่ยังไม่มีจดหมายในกล่องข้อความ (INBOX ว่างเปล่า)'
-        });
+    // 1. Check INBOX first
+    let matched = await findLatestEmailInMailbox(client, 'INBOX', targetEmail, targetPrefix);
+
+    // 2. If not found in INBOX, also check Gmail Spam / Junk folder
+    if (!matched) {
+      const spamCandidates = ['[Gmail]/Spam', 'Junk', 'Spam', '[Gmail]/จดหมายขยะ'];
+      for (const folder of spamCandidates) {
+        matched = await findLatestEmailInMailbox(client, folder, targetEmail, targetPrefix);
+        if (matched) break;
       }
-
-      let targetSeq = null;
-
-      // Method 1: Search via IMAP query
-      try {
-        const searchResults = await client.search({
-          or: [
-            { to: account.email },
-            { body: account.emailPrefix }
-          ]
-        }, { uid: false });
-
-        if (Array.isArray(searchResults) && searchResults.length > 0) {
-          targetSeq = Math.max(...searchResults);
-        }
-      } catch (searchErr) {
-        console.warn('IMAP search query notice:', searchErr.message);
-      }
-
-      // Method 2: If IMAP search yielded no match, inspect latest messages (up to 15)
-      if (!targetSeq && totalMessages > 0) {
-        const checkCount = Math.min(15, totalMessages);
-        const startSeq = totalMessages - checkCount + 1;
-
-        for (let seq = totalMessages; seq >= startSeq; seq--) {
-          try {
-            const peekMsg = await client.fetchOne(seq, { source: true, envelope: true });
-            if (peekMsg && peekMsg.source) {
-              const parsedPeek = await simpleParser(peekMsg.source);
-              const toField = (parsedPeek.to ? (parsedPeek.to.text || '') : '').toLowerCase();
-              const deliveredTo = String(parsedPeek.headers.get('delivered-to') || '').toLowerCase();
-              const xOriginalTo = String(parsedPeek.headers.get('x-original-to') || '').toLowerCase();
-              const bodyStr = ((parsedPeek.text || '') + ' ' + (parsedPeek.html || '')).toLowerCase();
-              const targetEmail = account.email.toLowerCase();
-              const targetPrefix = account.emailPrefix.toLowerCase();
-
-              if (toField.includes(targetEmail) || toField.includes(targetPrefix) ||
-                  deliveredTo.includes(targetEmail) || deliveredTo.includes(targetPrefix) ||
-                  xOriginalTo.includes(targetEmail) || xOriginalTo.includes(targetPrefix) ||
-                  bodyStr.includes(targetEmail) || bodyStr.includes(targetPrefix)) {
-                targetSeq = seq;
-                break;
-              }
-            }
-          } catch (e) {
-            // ignore scan item error
-          }
-        }
-      }
-
-      // If still no matching email found for this specific account
-      if (!targetSeq) {
-        return res.json({
-          success: true,
-          hasEmail: false,
-          accountEmail: account.email,
-          message: `เชื่อมต่อเซิร์ฟเวอร์เมลสำเร็จแล้ว! ยังไม่มีจดหมายส่งถึง ${account.email} (กรุณากดส่งรหัสจากแอปก่อน แล้วกดรีเฟรชอีกครั้ง)`
-        });
-      }
-
-      const message = await client.fetchOne(targetSeq, {
-        source: true,
-        envelope: true,
-        internalDate: true
-      });
-
-      if (!message || !message.source) {
-        return res.status(404).json({
-          success: false,
-          error: 'ไม่สามารถดึงข้อมูลจดหมายได้'
-        });
-      }
-
-      const parsed = await simpleParser(message.source);
-      const subject = parsed.subject || '(ไม่มีหัวข้อ)';
-      const from = parsed.from ? (parsed.from.text || parsed.from.value?.[0]?.address || '') : '';
-      const to = parsed.to ? (parsed.to.text || '') : '';
-      const date = parsed.date || message.internalDate || new Date();
-      const bodyText = parsed.text || '';
-      const bodyHtml = parsed.html || '';
-
-      const { primaryOtp, allCandidates } = extractOtp(subject, bodyText);
-
-      if (primaryOtp) {
-        await db.updateAccount(shopId, id, {
-          lastOtp: {
-            code: primaryOtp,
-            subject,
-            from,
-            date: new Date().toISOString()
-          }
-        });
-      }
-
-      return res.json({
-        success: true,
-        hasEmail: true,
-        accountEmail: account.email,
-        accountApps: account.apps || [account.app || 'Other'],
-        accountDuration: account.duration || '30_days',
-        data: {
-          seq: targetSeq,
-          subject,
-          from,
-          to,
-          date,
-          otp: primaryOtp,
-          allOtps: allCandidates,
-          snippet: bodyText.slice(0, 300).trim(),
-          bodyText,
-          bodyHtml: bodyHtml || `<pre style="white-space: pre-wrap; font-family: inherit;">${escapeHtml(bodyText)}</pre>`
-        }
-      });
-
-    } finally {
-      lock.release();
     }
 
+    if (!matched) {
+      if (account.lastOtp && (account.lastOtp.code || (account.lastOtp.links && account.lastOtp.links.length > 0))) {
+        return res.json(buildCachedOtpResponse(account));
+      }
+      return res.json({
+        success: true,
+        hasEmail: false,
+        accountEmail: account.email,
+        message: `เชื่อมต่อ Gmail (${authUser}) สำเร็จแล้ว แต่ยังไม่พบจดหมายของ ${account.email} ใน INBOX หรือ Spam (ตรวจสอบว่าตั้ง Forward ใน Outlook/Hotmail เรียบร้อยแล้ว)`
+      });
+    }
+
+    const { parsed, seq, mailbox, internalDate } = matched;
+    const subject = parsed.subject || '(ไม่มีหัวข้อ)';
+    const from = parsed.from ? (parsed.from.text || parsed.from.value?.[0]?.address || '') : '';
+    const to = parsed.to ? (parsed.to.text || '') : '';
+    const date = parsed.date || internalDate || new Date();
+    const bodyText = parsed.text || '';
+    const bodyHtml = parsed.html || '';
+
+    const { primaryOtp, allCandidates } = extractOtp(subject, bodyText);
+    const emailLinks = extractLinks(bodyText, bodyHtml);
+
+    await db.updateAccount(shopId, id, {
+      lastOtp: {
+        code: primaryOtp || '',
+        allOtps: allCandidates,
+        links: emailLinks,
+        subject,
+        from,
+        to,
+        date: new Date(date).toISOString(),
+        bodyText: bodyText.slice(0, 3000),
+        bodyHtml: bodyHtml || `<pre style="white-space: pre-wrap;">${escapeHtml(bodyText)}</pre>`
+      }
+    });
+
+    return res.json({
+      success: true,
+      hasEmail: true,
+      folder: mailbox,
+      accountEmail: account.email,
+      accountApps: account.apps || [account.app || 'Other'],
+      accountDuration: account.duration || '30_days',
+      data: {
+        seq,
+        subject,
+        from,
+        to,
+        date,
+        otp: primaryOtp || '',
+        allOtps: allCandidates,
+        links: emailLinks,
+        snippet: bodyText.slice(0, 300).trim(),
+        bodyText,
+        bodyHtml: bodyHtml || `<pre style="white-space: pre-wrap; font-family: inherit;">${escapeHtml(bodyText)}</pre>`
+      }
+    });
+
   } catch (err) {
-    console.error('Targeted IMAP Error:', err);
+    console.error('Targeted Gmail IMAP Error:', err);
     let errorMessage = err.message || 'ไม่สามารถเชื่อมต่ออีเมลได้';
-    if (err.authenticationFailed || errorMessage.includes('Invalid credentials')) {
-      errorMessage = `การเข้าสู่ระบบล้มเหลว (${authUser}): โปรดตรวจสอบรหัสผ่าน`;
-    } else if (errorMessage.includes('ENOTFOUND') || errorMessage.includes('ETIMEDOUT') || errorMessage.includes('ECONNREFUSED')) {
+    if (err.authenticationFailed || /invalid credentials|auth|login/i.test(errorMessage)) {
+      errorMessage = `เข้าสู่ระบบ Gmail (${authUser}) ไม่สำเร็จ: กรุณาตรวจสอบว่าใช้ App Password 16 หลัก (ไม่ใช่รหัสปกติ) และเปิด IMAP ใน Gmail แล้ว`;
+    } else if (/ENOTFOUND|ETIMEDOUT|ECONNREFUSED/i.test(errorMessage)) {
       errorMessage = `ไม่สามารถเชื่อมต่อ Mail Server (${host}:${port})`;
     }
 
-    // If account has an email/OTP received from Cloudflare Webhook, return it
     if (account.lastOtp && (account.lastOtp.code || (account.lastOtp.links && account.lastOtp.links.length > 0) || account.lastOtp.subject)) {
-      return res.json({
-        success: true,
-        hasEmail: true,
-        accountEmail: account.email,
-        accountApps: account.apps || [account.app || 'Other'],
-        accountDuration: account.duration || '30_days',
-        data: {
-          subject: account.lastOtp.subject || '(ได้รับอีเมลจาก Cloudflare)',
-          from: account.lastOtp.from || 'Cloudflare Inbound',
-          to: account.email,
-          date: account.lastOtp.date || new Date(),
-          otp: account.lastOtp.code || '',
-          allOtps: account.lastOtp.allOtps || (account.lastOtp.code ? [account.lastOtp.code] : []),
-          links: account.lastOtp.links || [],
-          snippet: account.lastOtp.bodyText ? account.lastOtp.bodyText.slice(0, 300) : (account.lastOtp.code ? `OTP: ${account.lastOtp.code}` : ''),
-          bodyText: account.lastOtp.bodyText || '',
-          bodyHtml: account.lastOtp.bodyHtml || (account.lastOtp.code ? `<div>OTP: <strong>${account.lastOtp.code}</strong></div>` : '')
-        }
-      });
+      return res.json(buildCachedOtpResponse(account));
     }
 
     return res.json({
       success: true,
       hasEmail: false,
       accountEmail: account.email,
-      message: `ยังไม่มีอีเมลส่งถึง ${account.email} (หากกดส่งรหัสจากแอปแล้ว กรุณารอสักครู่แล้วกดรีเฟรชอีกครั้ง)`
+      message: errorMessage
     });
   } finally {
     try {

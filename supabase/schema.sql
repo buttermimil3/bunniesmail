@@ -26,17 +26,17 @@ END $$;
 
 CREATE INDEX IF NOT EXISTS idx_shops_email ON public.shops(email);
 
--- 3. Shop Settings Table (การตั้งค่า IMAP แยกรายร้าน)
+-- 3. Shop Settings Table (การตั้งค่า Gmail กลางสำหรับรับเมล Forward แยกรายร้าน)
 CREATE TABLE IF NOT EXISTS public.shop_settings (
     shop_id TEXT PRIMARY KEY REFERENCES public.shops(id) ON DELETE CASCADE,
-    domain TEXT DEFAULT 'bunnieschi.com',
-    imap_host TEXT DEFAULT 'imap.secureserver.net',
+    domain TEXT DEFAULT 'outlook.com',
+    imap_host TEXT DEFAULT 'imap.gmail.com',
     imap_port INTEGER DEFAULT 993,
     imap_secure BOOLEAN DEFAULT true,
     reject_unauthorized BOOLEAN DEFAULT false,
     use_catch_all BOOLEAN DEFAULT true,
-    catch_all_email TEXT DEFAULT 'mikibun@bunnieschi.com',
-    catch_all_password TEXT DEFAULT 'pamcake2547',
+    catch_all_email TEXT DEFAULT '',
+    catch_all_password TEXT DEFAULT '',
     updated_at TIMESTAMPTZ DEFAULT timezone('utc'::text, now()) NOT NULL
 );
 
@@ -77,7 +77,7 @@ CREATE OR REPLACE FUNCTION public.handle_new_shop()
 RETURNS TRIGGER AS $$
 BEGIN
     INSERT INTO public.shop_settings (shop_id, domain, imap_host, imap_port, imap_secure, use_catch_all, catch_all_email, catch_all_password)
-    VALUES (NEW.id, 'bunnieschi.com', 'imap.secureserver.net', 993, true, true, 'mikibun@bunnieschi.com', 'pamcake2547')
+    VALUES (NEW.id, 'outlook.com', 'imap.gmail.com', 993, true, true, '', '')
     ON CONFLICT (shop_id) DO NOTHING;
 
     INSERT INTO public.app_presets (shop_id, name) VALUES
@@ -107,3 +107,14 @@ ALTER TABLE public.shops DISABLE ROW LEVEL SECURITY;
 ALTER TABLE public.shop_settings DISABLE ROW LEVEL SECURITY;
 ALTER TABLE public.accounts DISABLE ROW LEVEL SECURITY;
 ALTER TABLE public.app_presets DISABLE ROW LEVEL SECURITY;
+
+-- 8. ปลดล็อกสิทธิ์ Permissions ให้ service_role, authenticated และ anon เข้าถึงตารางได้ 100%
+GRANT USAGE ON SCHEMA public TO postgres, anon, authenticated, service_role;
+GRANT ALL ON ALL TABLES IN SCHEMA public TO postgres, anon, authenticated, service_role;
+GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO postgres, anon, authenticated, service_role;
+GRANT ALL ON ALL ROUTINES IN SCHEMA public TO postgres, anon, authenticated, service_role;
+
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO postgres, anon, authenticated, service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO postgres, anon, authenticated, service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON ROUTINES TO postgres, anon, authenticated, service_role;
+

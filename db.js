@@ -591,14 +591,14 @@ async function deleteAccount(shopId, accountId) {
 // ====================================================================
 
 const defaultSettings = {
-  domain: 'bunnieschi.com',
-  imapHost: 'imap.secureserver.net',
+  domain: 'outlook.com',
+  imapHost: 'imap.gmail.com',
   imapPort: 993,
   imapSecure: true,
   rejectUnauthorized: false,
   useCatchAll: true,
-  catchAllEmail: 'mikibun@bunnieschi.com',
-  catchAllPassword: 'pamcake2547'
+  catchAllEmail: '',
+  catchAllPassword: ''
 };
 
 async function getSettings(shopId) {
@@ -611,24 +611,22 @@ async function getSettings(shopId) {
         .maybeSingle();
 
       if (!error && data) {
-        let host = data.imap_host;
-        if (!host || host === 'mail.bunnieschi.com') host = defaultSettings.imapHost;
-
-        let email = data.catch_all_email;
-        if (!email || email.includes('@gmail.com')) email = defaultSettings.catchAllEmail;
-
-        let pass = data.catch_all_password;
-        if (!pass) pass = defaultSettings.catchAllPassword;
+        const rawHost = (data.imap_host || '').trim();
+        const isLegacyDomainHost = !rawHost || rawHost === 'mail.bunnieschi.com' || rawHost === 'imap.secureserver.net';
+        const rawEmail = (data.catch_all_email || '').trim();
+        const isLegacyEmail = rawEmail.toLowerCase() === 'mikibun@bunnieschi.com';
+        const rawPass = (data.catch_all_password || '').trim();
+        const isLegacyPass = isLegacyEmail && rawPass === 'pamcake2547';
 
         return {
-          domain: data.domain || defaultSettings.domain,
-          imapHost: host,
+          domain: data.domain && data.domain !== 'bunnieschi.com' ? data.domain : defaultSettings.domain,
+          imapHost: isLegacyDomainHost ? defaultSettings.imapHost : rawHost,
           imapPort: data.imap_port || defaultSettings.imapPort,
           imapSecure: data.imap_secure !== undefined ? data.imap_secure : defaultSettings.imapSecure,
           rejectUnauthorized: Boolean(data.reject_unauthorized),
-          useCatchAll: true,
-          catchAllEmail: email,
-          catchAllPassword: pass
+          useCatchAll: data.use_catch_all !== undefined ? Boolean(data.use_catch_all) : true,
+          catchAllEmail: isLegacyEmail ? '' : rawEmail,
+          catchAllPassword: isLegacyPass ? '' : rawPass
         };
       }
     } catch (err) {
@@ -638,22 +636,21 @@ async function getSettings(shopId) {
 
   const allSettings = readJson(SETTINGS_FILE, {});
   const saved = allSettings[shopId] || {};
-  let host = saved.imapHost;
-  if (!host || host === 'mail.bunnieschi.com') host = defaultSettings.imapHost;
-
-  let email = saved.catchAllEmail;
-  if (!email || email.includes('@gmail.com')) email = defaultSettings.catchAllEmail;
-
-  let pass = saved.catchAllPassword;
-  if (!pass) pass = defaultSettings.catchAllPassword;
+  const rawHost = (saved.imapHost || '').trim();
+  const isLegacyDomainHost = !rawHost || rawHost === 'mail.bunnieschi.com' || rawHost === 'imap.secureserver.net';
+  const rawEmail = (saved.catchAllEmail || '').trim();
+  const isLegacyEmail = rawEmail.toLowerCase() === 'mikibun@bunnieschi.com';
+  const rawPass = (saved.catchAllPassword || '').trim();
+  const isLegacyPass = isLegacyEmail && rawPass === 'pamcake2547';
 
   return {
     ...defaultSettings,
     ...saved,
-    imapHost: host,
-    catchAllEmail: email,
-    catchAllPassword: pass,
-    useCatchAll: true
+    domain: saved.domain && saved.domain !== 'bunnieschi.com' ? saved.domain : defaultSettings.domain,
+    imapHost: isLegacyDomainHost ? defaultSettings.imapHost : rawHost,
+    catchAllEmail: isLegacyEmail ? '' : rawEmail,
+    catchAllPassword: isLegacyPass ? '' : rawPass,
+    useCatchAll: saved.useCatchAll !== undefined ? Boolean(saved.useCatchAll) : true
   };
 }
 
@@ -847,14 +844,14 @@ async function syncLocalToSupabase() {
   if (defaultAdminUuid && (settingsData.domain || settingsData.imapHost)) {
     const { error } = await supabase.from('shop_settings').upsert({
       shop_id: defaultAdminUuid,
-      domain: settingsData.domain || 'bunnieschi.com',
-      imap_host: settingsData.imapHost || 'imap.secureserver.net',
+      domain: settingsData.domain || 'outlook.com',
+      imap_host: settingsData.imapHost || 'imap.gmail.com',
       imap_port: settingsData.imapPort || 993,
       imap_secure: settingsData.imapSecure !== undefined ? settingsData.imapSecure : true,
       reject_unauthorized: Boolean(settingsData.rejectUnauthorized),
       use_catch_all: settingsData.useCatchAll !== undefined ? settingsData.useCatchAll : true,
-      catch_all_email: settingsData.catchAllEmail || 'mikibun@bunnieschi.com',
-      catch_all_password: settingsData.catchAllPassword || 'pamcake2547',
+      catch_all_email: settingsData.catchAllEmail || '',
+      catch_all_password: settingsData.catchAllPassword || '',
       updated_at: new Date().toISOString()
     });
     if (!error) settingsCount++;
@@ -866,8 +863,8 @@ async function syncLocalToSupabase() {
       if (mappedId) {
         const { error } = await supabase.from('shop_settings').upsert({
           shop_id: mappedId,
-          domain: val.domain || 'bunnieschi.com',
-          imap_host: val.imapHost || 'imap.secureserver.net',
+          domain: val.domain || 'outlook.com',
+          imap_host: val.imapHost || 'imap.gmail.com',
           imap_port: val.imapPort || 993,
           imap_secure: val.imapSecure !== undefined ? val.imapSecure : true,
           reject_unauthorized: Boolean(val.rejectUnauthorized),

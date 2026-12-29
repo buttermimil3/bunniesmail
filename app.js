@@ -104,6 +104,12 @@ const setUseCatchAll = document.getElementById('setUseCatchAll');
 const catchAllInputs = document.getElementById('catchAllInputs');
 const setCatchAllEmail = document.getElementById('setCatchAllEmail');
 const setCatchAllPassword = document.getElementById('setCatchAllPassword');
+const savedPassHint = document.getElementById('savedPassHint');
+const btnTestImap = document.getElementById('btnTestImap');
+const imapTestStatus = document.getElementById('imapTestStatus');
+const heroGmailBadgeBtn = document.getElementById('heroGmailBadgeBtn');
+const heroGmailStatus = document.getElementById('heroGmailStatus');
+const heroGmailIcon = document.getElementById('heroGmailIcon');
 
 // Change Password Modal
 const modalChangePass = document.getElementById('modalChangePass');
@@ -172,10 +178,41 @@ function setupEventListeners() {
     if (e.target === modalCreateAccount) modalCreateAccount.classList.add('hidden');
   });
 
-  btnRandomPrefix.addEventListener('click', () => {
-    const prefixes = ['mikibun+nf', 'mikibun+yt', 'mikibun+vip', 'mikibun+plus', 'netflix_th', 'bunnies_acc'];
-    inputEmailPrefix.value = prefixes[Math.floor(Math.random() * prefixes.length)] + Math.floor(100 + Math.random() * 900);
+  // Quick domain buttons (@outlook.com, @hotmail.com, @live.com)
+  document.querySelectorAll('.btn-quick-domain').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const domain = btn.getAttribute('data-domain');
+      const currentVal = inputEmailPrefix.value.trim();
+      const baseName = currentVal.includes('@') ? currentVal.split('@')[0] : currentVal;
+      inputEmailPrefix.value = baseName ? `${baseName}@${domain}` : `@${domain}`;
+      inputEmailPrefix.focus();
+      if (!baseName) {
+        inputEmailPrefix.setSelectionRange(0, 0);
+      }
+    });
   });
+
+  // Auto-split pasted "email:password" or "email|password"
+  inputEmailPrefix.addEventListener('paste', (e) => {
+    const text = (e.clipboardData || window.clipboardData).getData('text').trim();
+    if (text && text.includes('@') && (text.includes('|') || text.includes(':'))) {
+      const sep = text.includes('|') ? '|' : ':';
+      const parts = text.split(sep);
+      if (parts.length >= 2 && parts[0].includes('@') && parts[1].trim()) {
+        e.preventDefault();
+        inputEmailPrefix.value = parts[0].trim();
+        inputAccountPassword.value = parts[1].trim();
+        showToast('แยกอีเมลและรหัสผ่านให้อัตโนมัติแล้ว', 'info');
+      }
+    }
+  });
+
+  if (btnRandomPrefix) {
+    btnRandomPrefix.addEventListener('click', () => {
+      const prefixes = ['netflix_th', 'bunnies_acc', 'vip_mail', 'shop_mail'];
+      inputEmailPrefix.value = prefixes[Math.floor(Math.random() * prefixes.length)] + Math.floor(100 + Math.random() * 900) + '@outlook.com';
+    });
+  }
 
   btnRandomPassword.addEventListener('click', () => {
     inputAccountPassword.value = generateStrongPassword();
@@ -224,8 +261,26 @@ function setupEventListeners() {
     else stopTargetAutoRefresh();
   });
 
-  // Domain Settings
+  const btnToggleFullEmail = document.getElementById('btnToggleFullEmail');
+  const targetFullEmailBox = document.getElementById('targetFullEmailBox');
+  const iconFullEmailChevron = document.getElementById('iconFullEmailChevron');
+  if (btnToggleFullEmail && targetFullEmailBox) {
+    btnToggleFullEmail.addEventListener('click', () => {
+      const isHidden = targetFullEmailBox.classList.contains('hidden');
+      if (isHidden) {
+        targetFullEmailBox.classList.remove('hidden');
+        if (iconFullEmailChevron) iconFullEmailChevron.style.transform = 'rotate(180deg)';
+      } else {
+        targetFullEmailBox.classList.add('hidden');
+        if (iconFullEmailChevron) iconFullEmailChevron.style.transform = 'rotate(0deg)';
+      }
+    });
+  }
+
+  // Central Gmail Settings
   btnOpenDomainSettings.addEventListener('click', openDomainSettingsModal);
+  if (heroGmailBadgeBtn) heroGmailBadgeBtn.addEventListener('click', openDomainSettingsModal);
+  if (btnTestImap) btnTestImap.addEventListener('click', handleTestImap);
   btnCloseDomainSettings.addEventListener('click', () => modalDomainSettings.classList.add('hidden'));
   modalDomainSettings.addEventListener('click', (e) => {
     if (e.target === modalDomainSettings) modalDomainSettings.classList.add('hidden');
@@ -360,6 +415,7 @@ async function checkAuth() {
       currentShop = data.shop;
       applyShopBranding(data.shop);
       showDashboardView();
+      await loadGmailStatusBadge();
       await loadAppPresets();
       await loadAccounts();
     } else {
@@ -425,6 +481,7 @@ async function handleLogin(e) {
     currentShop = data.shop;
     applyShopBranding(data.shop);
     showDashboardView();
+    await loadGmailStatusBadge();
     await loadAppPresets();
     await loadAccounts();
     showToast(`เข้าสู่ระบบร้าน "${data.shop.shopName}" สำเร็จ`, 'success');
@@ -784,12 +841,14 @@ function renderAccountsTable() {
       <!-- Last OTP -->
       <td class="py-3 px-4 font-mono">
         ${
-          acc.lastOtp
+          acc.lastOtp && acc.lastOtp.code
             ? `<button type="button" class="btn-copy-last-otp px-2 py-0.5 rounded-lg bg-[#FFF9DB] border border-[#F9D776] text-[#7B4B27] font-bold text-xs hover:bg-[#FEE440] transition-all flex items-center gap-1" title="คลิกเพื่อคัดลอก OTP">
-                <span>${acc.lastOtp.code}</span>
+                <span>${escapeHtml(acc.lastOtp.code)}</span>
                 <i data-lucide="copy" class="w-3 h-3 text-[#7B4B27]"></i>
               </button>`
-            : `<span class="text-[#8C7A6B] text-[11px]">-</span>`
+            : (acc.lastOtp && Array.isArray(acc.lastOtp.links) && acc.lastOtp.links.length > 0)
+              ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#FDE8EC] border border-[#F4ACB7] text-[#D88390] font-bold text-[10px]">มีลิงก์ยืนยัน</span>`
+              : `<span class="text-[#8C7A6B] text-[11px]">-</span>`
         }
       </td>
 
@@ -868,13 +927,19 @@ function formatDurationBadge(duration, custom) {
 // Create Account Submit
 async function handleCreateAccount(e) {
   e.preventDefault();
-  const emailPrefix = inputEmailPrefix.value.trim();
+  const email = inputEmailPrefix.value.trim();
   const password = inputAccountPassword.value.trim();
   const note = inputAccountNote.value.trim();
   const durationCustom = inputCustomDuration.value.trim();
 
-  if (!emailPrefix || !password) {
-    showToast('กรุณากรอกชื่ออีเมลและรหัสผ่าน', 'error');
+  if (!email || !password) {
+    showToast('กรุณากรอกอีเมล Outlook / Hotmail และรหัสผ่าน', 'error');
+    return;
+  }
+
+  if (!email.includes('@')) {
+    showToast('กรุณากรอกอีเมลเต็ม เช่น name@outlook.com หรือ name@hotmail.com', 'error');
+    inputEmailPrefix.focus();
     return;
   }
 
@@ -892,7 +957,8 @@ async function handleCreateAccount(e) {
         'Authorization': `Bearer ${AUTH_TOKEN}`
       },
       body: JSON.stringify({
-        emailPrefix,
+        email,
+        emailPrefix: email,
         password,
         apps: selectedAppsArray,
         duration: createSelectedDuration,
@@ -904,10 +970,10 @@ async function handleCreateAccount(e) {
 
     const data = await res.json();
     if (!res.ok || !data.success) {
-      throw new Error(data.error || 'สร้างบัญชีไม่สำเร็จ');
+      throw new Error(data.error || 'เพิ่มบัญชีไม่สำเร็จ');
     }
 
-    showToast(`สร้างบัญชี ${data.account.email} สำเร็จเรียบร้อย`, 'success');
+    showToast(`เพิ่มบัญชี ${data.account.email} สำเร็จเรียบร้อย`, 'success');
     modalCreateAccount.classList.add('hidden');
     createAccountForm.reset();
     createSelectedApps = new Set(['Netflix']);
@@ -943,7 +1009,14 @@ function openTargetedOtpModal(account) {
   activeTargetAccountId = account.id;
   targetEmailTitle.textContent = account.email;
   const appsList = Array.isArray(account.apps) ? account.apps.join(', ') : (account.app || 'ทั่วไป');
-  targetAppTag.textContent = `แอป: ${appsList} | อายุแอค: ${account.duration === '1_day' ? '1 วัน' : account.duration === '7_days' ? '7 วัน' : '30 วัน'}`;
+  const durLabel = account.duration === '1_day'
+    ? '1 วัน'
+    : account.duration === '7_days'
+    ? '7 วัน'
+    : account.duration === 'other'
+    ? (account.durationCustom || 'อื่นๆ')
+    : '30 วัน';
+  targetAppTag.textContent = `แอป: ${appsList} | อายุแอค: ${durLabel}`;
 
   modalTargetedOtp.classList.remove('hidden');
   fetchTargetedOtp(account.id);
@@ -1096,11 +1169,11 @@ function stopTargetAutoRefresh() {
 }
 
 // ==========================================
-// DOMAIN SETTINGS
+// CENTRAL GMAIL SETTINGS (IMAP + APP PASSWORD)
 // ==========================================
 
-async function openDomainSettingsModal() {
-  modalDomainSettings.classList.remove('hidden');
+async function loadGmailStatusBadge() {
+  if (!heroGmailStatus) return;
   try {
     const res = await fetch('/api/settings', {
       headers: { 'Authorization': `Bearer ${AUTH_TOKEN}` }
@@ -1108,24 +1181,93 @@ async function openDomainSettingsModal() {
     const data = await res.json();
     if (data.success && data.settings) {
       const s = data.settings;
-      setImapHost.value = (s.imapHost && s.imapHost !== 'mail.bunnieschi.com') ? s.imapHost : 'imap.secureserver.net';
+      if (s.catchAllEmail && s.hasCatchAllPassword) {
+        heroGmailStatus.innerHTML = `Gmail กลาง: <strong>${escapeHtml(s.catchAllEmail)}</strong> (พร้อมดึง OTP)`;
+        if (heroGmailIcon) {
+          heroGmailIcon.setAttribute('data-lucide', 'check-circle');
+          heroGmailIcon.className = 'w-3.5 h-3.5 text-emerald-600';
+        }
+      } else {
+        heroGmailStatus.innerHTML = 'ยังไม่ได้ตั้งค่า Gmail กลาง — <strong>คลิกเพื่อตั้งค่า</strong>';
+        if (heroGmailIcon) {
+          heroGmailIcon.setAttribute('data-lucide', 'alert-circle');
+          heroGmailIcon.className = 'w-3.5 h-3.5 text-amber-600';
+        }
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+  } catch (e) {}
+}
+
+async function openDomainSettingsModal() {
+  modalDomainSettings.classList.remove('hidden');
+  if (imapTestStatus) imapTestStatus.classList.add('hidden');
+  try {
+    const res = await fetch('/api/settings', {
+      headers: { 'Authorization': `Bearer ${AUTH_TOKEN}` }
+    });
+    const data = await res.json();
+    if (data.success && data.settings) {
+      const s = data.settings;
+      setImapHost.value = s.imapHost || 'imap.gmail.com';
       setImapPort.value = s.imapPort || 993;
       setUseCatchAll.checked = s.useCatchAll !== undefined ? s.useCatchAll : true;
       catchAllInputs.classList.toggle('hidden', !setUseCatchAll.checked);
-      setCatchAllEmail.value = s.catchAllEmail || 'mikibun@bunnieschi.com';
-      setCatchAllPassword.value = s.catchAllPassword || 'pamcake2547';
+      setCatchAllEmail.value = s.catchAllEmail || '';
+      setCatchAllPassword.value = '';
+      if (savedPassHint) {
+        savedPassHint.classList.toggle('hidden', !s.hasCatchAllPassword);
+      }
     }
   } catch (e) {}
+}
+
+async function handleTestImap() {
+  if (!imapTestStatus) return;
+  imapTestStatus.classList.remove('hidden');
+  imapTestStatus.className = 'p-2.5 rounded-xl text-[11px] font-semibold border bg-[#FAF6F0] border-[#EADBC8] text-[#7B4B27]';
+  imapTestStatus.textContent = 'กำลังทดสอบเชื่อมต่อ Gmail...';
+  btnTestImap.disabled = true;
+
+  try {
+    const res = await fetch('/api/settings/test-imap', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${AUTH_TOKEN}`
+      },
+      body: JSON.stringify({
+        imapHost: setImapHost.value.trim() || 'imap.gmail.com',
+        imapPort: parseInt(setImapPort.value.trim(), 10) || 993,
+        catchAllEmail: setCatchAllEmail.value.trim(),
+        catchAllPassword: setCatchAllPassword.value.trim()
+      })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      throw new Error(data.error || 'เชื่อมต่อไม่สำเร็จ');
+    }
+    imapTestStatus.className = 'p-2.5 rounded-xl text-[11px] font-semibold border bg-emerald-50 border-emerald-200 text-emerald-800';
+    imapTestStatus.textContent = `✓ ${data.message}`;
+    showToast('ทดสอบเชื่อมต่อ Gmail สำเร็จ!', 'success');
+  } catch (err) {
+    imapTestStatus.className = 'p-2.5 rounded-xl text-[11px] font-semibold border bg-rose-50 border-rose-200 text-rose-700';
+    imapTestStatus.textContent = `✗ ${err.message}`;
+    showToast(err.message, 'error');
+  } finally {
+    btnTestImap.disabled = false;
+  }
 }
 
 async function handleSaveSettings(e) {
   e.preventDefault();
   const payload = {
-    imapHost: setImapHost.value.trim(),
+    domain: 'outlook.com',
+    imapHost: setImapHost.value.trim() || 'imap.gmail.com',
     imapPort: parseInt(setImapPort.value.trim(), 10) || 993,
     useCatchAll: setUseCatchAll.checked,
-    catchAllEmail: setCatchAllEmail.value.trim() || 'mikibun@bunnieschi.com',
-    catchAllPassword: setCatchAllPassword.value.trim() || 'pamcake2547'
+    catchAllEmail: setCatchAllEmail.value.trim(),
+    catchAllPassword: setCatchAllPassword.value.trim()
   };
 
   try {
@@ -1140,8 +1282,9 @@ async function handleSaveSettings(e) {
     const data = await res.json();
     if (!res.ok || !data.success) throw new Error(data.error || 'บันทึกการตั้งค่าไม่สำเร็จ');
 
-    showToast('บันทึกการตั้งค่าเซิร์ฟเวอร์เรียบร้อย', 'success');
+    showToast('บันทึกการตั้งค่า Gmail กลางเรียบร้อย', 'success');
     modalDomainSettings.classList.add('hidden');
+    await loadGmailStatusBadge();
   } catch (err) {
     showToast(err.message, 'error');
   }
