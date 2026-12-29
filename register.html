@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="th" class="h-full bg-[#FAF6F0] text-[#4A3525]">
+<html lang="th" class="h-full bg-[#FDFBF7] text-[#5D4037]">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -11,29 +11,29 @@
   <!-- Google Font: Mali & Prompt -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700;800&family=Prompt:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&family=Prompt:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   
   <!-- Self-contained Critical CSS for Bear Avatar & Cafe Theme (Never 404) -->
   <style>
     :root {
-      --color-bg: #FAF6F0;
+      --color-bg: #FDFBF7;
       --color-card: #FFFFFF;
-      --color-border: #EADBC8;
-      --color-text-main: #4A3525;
-      --color-text-muted: #8C7A6B;
-      --color-brown: #7B4B27;
-      --color-brown-dark: #583116;
-      --color-pink: #F4ACB7;
-      --color-pink-soft: #FDE8EC;
-      --color-pink-deep: #D88390;
-      --color-yellow: #F9D776;
-      --color-yellow-soft: #FFF9DB;
+      --color-border: #E8DCCF;
+      --color-text-main: #5D4037;
+      --color-text-muted: #8D6E63;
+      --color-brown: #5D4037;
+      --color-brown-dark: #4E342E;
+      --color-pink: #FFB4A2;
+      --color-pink-soft: #FFF0EB;
+      --color-pink-deep: #E5989B;
+      --color-yellow: #FFD9CE;
+      --color-yellow-soft: #FFF8F3;
     }
     body {
-      background-color: #FAF6F0;
-      color: #4A3525;
-      font-family: 'Mali', 'Prompt', cursive, sans-serif;
+      background-color: #FDFBF7;
+      color: #5D4037;
+      font-family: 'Noto Sans Thai', 'Prompt', -apple-system, sans-serif;
     }
     .bear-avatar-container {
       position: relative;
@@ -47,9 +47,9 @@
       top: -14px;
       width: 46px;
       height: 46px;
-      background-color: #7B4B27;
+      background-color: #5D4037;
       border-radius: 50%;
-      border: 4px solid #583116;
+      border: 4px solid #4E342E;
       z-index: 1;
       transition: transform 0.2s ease;
     }
@@ -68,7 +68,7 @@
       transform: translate(-50%, -50%);
       width: 24px;
       height: 24px;
-      background-color: #F4ACB7;
+      background-color: #FFB4A2;
       border-radius: 50%;
     }
     .whipped-cream {
@@ -89,8 +89,8 @@
       width: 124px;
       height: 124px;
       border-radius: 50%;
-      border: 5px solid #7B4B27;
-      background: linear-gradient(135deg, #FFF9DB 0%, #FDE8EC 100%);
+      border: 5px solid #5D4037;
+      background: linear-gradient(135deg, #FFF8F3 0%, #FFF0EB 100%);
       box-shadow: 0 6px 18px rgba(123, 75, 39, 0.18);
       display: flex;
       align-items: center;
@@ -102,15 +102,15 @@
     }
     .bear-avatar-circle:hover {
       transform: scale(1.02);
-      border-color: #583116;
+      border-color: #4E342E;
     }
     .bear-paw {
       position: absolute;
       bottom: -4px;
       width: 32px;
       height: 22px;
-      background-color: #7B4B27;
-      border: 3px solid #583116;
+      background-color: #5D4037;
+      border: 3px solid #4E342E;
       border-radius: 12px;
       z-index: 3;
     }
@@ -143,13 +143,13 @@
       opacity: 1;
     }
     .btn-cute-primary {
-      background-color: #7B4B27;
+      background-color: #5D4037;
       color: #FFFFFF;
       box-shadow: 0 3px 10px rgba(123, 75, 39, 0.18);
       transition: all 0.2s ease;
     }
     .btn-cute-primary:hover {
-      background-color: #583116;
+      background-color: #4E342E;
       transform: translateY(-1px);
     }
     .btn-cute-primary:active {
@@ -164,11 +164,11 @@
     }
   </style>
 </head>
-<body class="min-h-full flex flex-col font-['Mali',cursive,'Prompt',sans-serif] antialiased selection:bg-[#F4ACB7] selection:text-[#583116]">
+<body class="min-h-full flex flex-col font-['Noto_Sans_Thai','Prompt',sans-serif] antialiased selection:bg-[#FFB4A2] selection:text-[#4E342E]">
 
   <!-- Main Container -->
   <div class="min-h-screen flex items-center justify-center p-4">
-    <div class="w-full max-w-md bg-white border-2 border-[#EADBC8] rounded-3xl p-8 sm:p-9 shadow-xl space-y-6 text-center">
+    <div class="w-full max-w-md bg-white border border-[#E8DCCF] rounded-3xl p-8 sm:p-9 shadow-xl space-y-6 text-center">
 
       <!-- Bear Ears Avatar with Whipped Cream & Profile Picture Upload -->
       <div class="space-y-2">
@@ -177,13 +177,13 @@
           <div class="bear-ear right"><div class="bear-ear-inner"></div></div>
           <!-- Whipped Cream SVG -->
           <svg class="whipped-cream" viewBox="0 0 60 35" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M30 2C24 2 20 8 16 11C11 15 6 18 8 26C10 32 18 34 30 34C42 34 50 32 52 26C54 18 49 15 44 11C40 8 36 2 30 2Z" fill="#FFFFFF" stroke="#EADBC8" stroke-width="2"/>
-            <path d="M30 4C32 8 35 12 37 15" stroke="#FDE8EC" stroke-width="2" stroke-linecap="round"/>
-            <circle cx="30" cy="5" r="3" fill="#F4ACB7"/>
+            <path d="M30 2C24 2 20 8 16 11C11 15 6 18 8 26C10 32 18 34 30 34C42 34 50 32 52 26C54 18 49 15 44 11C40 8 36 2 30 2Z" fill="#FFFFFF" stroke="#E8DCCF" stroke-width="2"/>
+            <path d="M30 4C32 8 35 12 37 15" stroke="#FFF0EB" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="30" cy="5" r="3" fill="#FFB4A2"/>
           </svg>
           <div class="bear-avatar-circle">
             <img id="shopAvatarPreview" src="" alt="Profile" class="w-full h-full object-cover hidden">
-            <div id="shopAvatarDefault" class="flex flex-col items-center justify-center text-[#7B4B27]">
+            <div id="shopAvatarDefault" class="flex flex-col items-center justify-center text-[#5D4037]">
               <i data-lucide="store" class="w-10 h-10"></i>
             </div>
             <div class="avatar-upload-overlay">
@@ -197,7 +197,7 @@
         </label>
         <input type="file" id="shopAvatarInput" accept="image/*" class="hidden">
         <div class="flex items-center justify-center gap-2">
-          <label for="shopAvatarInput" id="btnUploadAvatarText" class="text-[11px] font-semibold text-[#7B4B27] hover:underline flex items-center gap-1 cursor-pointer">
+          <label for="shopAvatarInput" id="btnUploadAvatarText" class="text-[11px] font-semibold text-[#5D4037] hover:underline flex items-center gap-1 cursor-pointer">
             <i data-lucide="image" class="w-3.5 h-3.5"></i>
             <span>อัปโหลดรูปโปรไฟล์ร้าน (ไม่บังคับ)</span>
           </label>
@@ -208,8 +208,8 @@
       </div>
 
       <div>
-        <h2 class="text-2xl font-bold text-[#4A3525]">สมัครสมาชิกร้านค้าใหม่</h2>
-        <p class="text-xs text-[#8C7A6B] mt-1 font-medium">Bunnieschi Shop Partner - ระบบจัดการเมลพรีเมี่ยม</p>
+        <h2 class="text-2xl font-bold text-[#5D4037]">สมัครสมาชิกร้านค้าใหม่</h2>
+        <p class="text-xs text-[#8D6E63] mt-1 font-medium">Bunnieschi Shop Partner - ระบบจัดการเมลพรีเมี่ยม</p>
       </div>
 
       <!-- Registration Form -->
@@ -220,38 +220,38 @@
         </div>
 
         <div>
-          <label for="shopNameInput" class="block text-xs font-semibold text-[#583116] mb-1.5">ชื่อร้านค้า</label>
+          <label for="shopNameInput" class="block text-xs font-semibold text-[#4E342E] mb-1.5">ชื่อร้านค้า</label>
           <div class="relative">
-            <i data-lucide="store" class="w-4 h-4 text-[#8C7A6B] absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <i data-lucide="store" class="w-4 h-4 text-[#8D6E63] absolute left-3.5 top-1/2 -translate-y-1/2"></i>
             <input type="text" id="shopNameInput" required placeholder="เช่น ร้านมิกิบุน พรีเมี่ยม"
-              class="w-full pl-10 pr-4 py-2.5 bg-[#FAF6F0] border-2 border-[#EADBC8] rounded-2xl text-sm focus:outline-none focus:border-[#7B4B27] text-[#4A3525]">
+              class="w-full pl-10 pr-4 py-2.5 bg-[#FDFBF7] border border-[#E8DCCF] rounded-2xl text-sm focus:outline-none focus:border-[#5D4037] text-[#5D4037]">
           </div>
         </div>
 
         <div>
-          <label for="shopEmailInput" class="block text-xs font-semibold text-[#583116] mb-1.5">อีเมลสำหรับร้านค้า (ใช้สำหรับล็อกอิน)</label>
+          <label for="shopEmailInput" class="block text-xs font-semibold text-[#4E342E] mb-1.5">อีเมลสำหรับร้านค้า (ใช้สำหรับล็อกอิน)</label>
           <div class="relative">
-            <i data-lucide="mail" class="w-4 h-4 text-[#8C7A6B] absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <i data-lucide="mail" class="w-4 h-4 text-[#8D6E63] absolute left-3.5 top-1/2 -translate-y-1/2"></i>
             <input type="email" id="shopEmailInput" required placeholder="shop@example.com"
-              class="w-full pl-10 pr-4 py-2.5 bg-[#FAF6F0] border-2 border-[#EADBC8] rounded-2xl text-sm focus:outline-none focus:border-[#7B4B27] text-[#4A3525] font-mono">
+              class="w-full pl-10 pr-4 py-2.5 bg-[#FDFBF7] border border-[#E8DCCF] rounded-2xl text-sm focus:outline-none focus:border-[#5D4037] text-[#5D4037] font-mono">
           </div>
         </div>
 
         <div>
-          <label for="shopPassInput" class="block text-xs font-semibold text-[#583116] mb-1.5">รหัสผ่าน (อย่างน้อย 6 ตัวอักษร)</label>
+          <label for="shopPassInput" class="block text-xs font-semibold text-[#4E342E] mb-1.5">รหัสผ่าน (อย่างน้อย 6 ตัวอักษร)</label>
           <div class="relative">
-            <i data-lucide="lock" class="w-4 h-4 text-[#8C7A6B] absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <i data-lucide="lock" class="w-4 h-4 text-[#8D6E63] absolute left-3.5 top-1/2 -translate-y-1/2"></i>
             <input type="password" id="shopPassInput" required minlength="6" placeholder="กำหนดรหัสผ่านของร้าน"
-              class="w-full pl-10 pr-4 py-2.5 bg-[#FAF6F0] border-2 border-[#EADBC8] rounded-2xl text-sm focus:outline-none focus:border-[#7B4B27] text-[#4A3525]">
+              class="w-full pl-10 pr-4 py-2.5 bg-[#FDFBF7] border border-[#E8DCCF] rounded-2xl text-sm focus:outline-none focus:border-[#5D4037] text-[#5D4037]">
           </div>
         </div>
 
         <div>
-          <label for="shopConfirmPassInput" class="block text-xs font-semibold text-[#583116] mb-1.5">ยืนยันรหัสผ่าน</label>
+          <label for="shopConfirmPassInput" class="block text-xs font-semibold text-[#4E342E] mb-1.5">ยืนยันรหัสผ่าน</label>
           <div class="relative">
-            <i data-lucide="shield-check" class="w-4 h-4 text-[#8C7A6B] absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <i data-lucide="shield-check" class="w-4 h-4 text-[#8D6E63] absolute left-3.5 top-1/2 -translate-y-1/2"></i>
             <input type="password" id="shopConfirmPassInput" required minlength="6" placeholder="กรอกรหัสผ่านซ้ำอีกครั้ง"
-              class="w-full pl-10 pr-4 py-2.5 bg-[#FAF6F0] border-2 border-[#EADBC8] rounded-2xl text-sm focus:outline-none focus:border-[#7B4B27] text-[#4A3525]">
+              class="w-full pl-10 pr-4 py-2.5 bg-[#FDFBF7] border border-[#E8DCCF] rounded-2xl text-sm focus:outline-none focus:border-[#5D4037] text-[#5D4037]">
           </div>
         </div>
 
@@ -261,9 +261,9 @@
         </button>
       </form>
 
-      <div class="pt-2 border-t border-[#EADBC8]/70 text-xs text-[#8C7A6B]">
+      <div class="pt-2 border-t border-[#E8DCCF]/70 text-xs text-[#8D6E63]">
         <span>มีบัญชีร้านค้าอยู่แล้ว?</span>
-        <a href="index.html" class="text-[#D88390] hover:underline font-bold ml-1">เข้าสู่ระบบที่นี่</a>
+        <a href="index.html" class="text-[#E5989B] hover:underline font-bold ml-1">เข้าสู่ระบบที่นี่</a>
       </div>
 
     </div>

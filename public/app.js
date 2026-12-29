@@ -382,14 +382,14 @@ function generateStrongPassword() {
 
 function switchTab(tab) {
   if (tab === 'accounts') {
-    navTabAccounts.className = 'px-3.5 py-1.5 rounded-xl bg-[#7B4B27] text-white text-xs font-bold flex items-center gap-1.5 transition-all';
-    navTabUniversal.className = 'px-3.5 py-1.5 rounded-xl bg-[#FAF6F0] hover:bg-[#F3ECE2] text-[#7B4B27] text-xs font-semibold flex items-center gap-1.5 transition-all border border-[#EADBC8]';
+    navTabAccounts.className = 'px-3.5 py-1.5 rounded-full bg-white text-[#5D4037] shadow-sm text-xs font-bold flex items-center gap-1.5 transition-all whitespace-nowrap';
+    navTabUniversal.className = 'px-3.5 py-1.5 rounded-full text-[#8D6E63] hover:text-[#5D4037] text-xs font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap';
     viewAccounts.classList.remove('hidden');
     viewUniversal.classList.add('hidden');
     loadAccounts();
   } else {
-    navTabUniversal.className = 'px-3.5 py-1.5 rounded-xl bg-[#7B4B27] text-white text-xs font-bold flex items-center gap-1.5 transition-all';
-    navTabAccounts.className = 'px-3.5 py-1.5 rounded-xl bg-[#FAF6F0] hover:bg-[#F3ECE2] text-[#7B4B27] text-xs font-semibold flex items-center gap-1.5 transition-all border border-[#EADBC8]';
+    navTabUniversal.className = 'px-3.5 py-1.5 rounded-full bg-white text-[#5D4037] shadow-sm text-xs font-bold flex items-center gap-1.5 transition-all whitespace-nowrap';
+    navTabAccounts.className = 'px-3.5 py-1.5 rounded-full text-[#8D6E63] hover:text-[#5D4037] text-xs font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap';
     viewUniversal.classList.remove('hidden');
     viewAccounts.classList.add('hidden');
   }
@@ -567,10 +567,10 @@ function renderFilterChips() {
 
   const allBtn = document.createElement('button');
   allBtn.type = 'button';
-  allBtn.className = `app-chip px-3 py-1 rounded-xl text-xs font-bold whitespace-nowrap transition-all border-2 ${
+  allBtn.className = `app-chip px-3.5 py-1.5 rounded-full text-xs whitespace-nowrap transition-all ${
     currentFilterApp === 'all'
-      ? 'bg-[#7B4B27] text-white border-[#7B4B27]'
-      : 'bg-white text-[#7B4B27] border-[#EADBC8] hover:border-[#F4ACB7]'
+      ? 'bg-white text-[#5D4037] shadow-sm font-bold'
+      : 'text-[#8D6E63] hover:text-[#5D4037] font-semibold'
   }`;
   allBtn.textContent = 'ทั้งหมด';
   allBtn.addEventListener('click', () => {
@@ -585,10 +585,10 @@ function renderFilterChips() {
     const btn = document.createElement('button');
     btn.type = 'button';
     const isSelected = currentFilterApp.toLowerCase() === appName.toLowerCase();
-    btn.className = `app-chip px-3 py-1 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border-2 ${
+    btn.className = `app-chip px-3.5 py-1.5 rounded-full text-xs whitespace-nowrap transition-all ${
       isSelected
-        ? 'bg-[#F4ACB7] text-[#583116] border-[#D88390] font-bold'
-        : 'bg-white text-[#4A3525] border-[#EADBC8] hover:border-[#F4ACB7]'
+        ? 'bg-white text-[#5D4037] shadow-sm font-bold'
+        : 'text-[#8D6E63] hover:text-[#5D4037] font-semibold'
     }`;
     btn.textContent = appName;
     btn.addEventListener('click', () => {
@@ -607,10 +607,10 @@ function renderMultiAppSelector() {
     const isChecked = createSelectedApps.has(appName);
     const badge = document.createElement('div');
     badge.className = `app-select-badge px-2.5 py-1 text-xs flex items-center gap-1.5 ${
-      isChecked ? 'selected' : 'text-[#4A3525]'
+      isChecked ? 'selected' : 'text-[#5D4037]'
     }`;
     badge.innerHTML = `
-      <i data-lucide="${isChecked ? 'check-square' : 'square'}" class="w-3.5 h-3.5 ${isChecked ? 'text-[#7B4B27]' : 'text-[#8C7A6B]'}"></i>
+      <i data-lucide="${isChecked ? 'check-square' : 'square'}" class="w-3.5 h-3.5 ${isChecked ? 'text-[#5D4037]' : 'text-[#8D6E63]'}"></i>
       <span>${escapeHtml(appName)}</span>
     `;
 
@@ -760,9 +760,9 @@ function renderAccountsTable() {
   if (filtered.length === 0) {
     accountsTableBody.innerHTML = `
       <tr>
-        <td colspan="8" class="py-12 text-center text-[#8C7A6B]">
+        <td colspan="8" class="py-12 text-center text-[#8D6E63]">
           <div class="flex flex-col items-center justify-center gap-2">
-            <i data-lucide="inbox" class="w-8 h-8 text-[#8C7A6B]"></i>
+            <i data-lucide="inbox" class="w-8 h-8 text-[#8D6E63]"></i>
             <span>ไม่พบบัญชีที่ตรงกับเงื่อนไขในร้านของคุณ</span>
           </div>
         </td>
@@ -775,13 +775,13 @@ function renderAccountsTable() {
   accountsTableBody.innerHTML = '';
   filtered.forEach(acc => {
     const tr = document.createElement('tr');
-    tr.className = 'hover:bg-[#FFF9DB]/40 transition-colors';
+    tr.className = 'hover:bg-[#FFF8F3]/40 transition-colors';
 
     const durationBadge = formatDurationBadge(acc.duration, acc.durationCustom);
 
     const appsList = Array.isArray(acc.apps) && acc.apps.length > 0 ? acc.apps : [acc.app || 'Other'];
     const appsBadgesHtml = appsList.map(app => `
-      <span class="inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-bold border border-[#EADBC8] bg-[#FDE8EC] text-[#7B4B27]">
+      <span class="inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-bold border border-[#E8DCCF] bg-[#FFF0EB] text-[#5D4037]">
         ${escapeHtml(app)}
       </span>
     `).join(' ');
@@ -790,8 +790,8 @@ function renderAccountsTable() {
       <!-- Email -->
       <td class="py-3 px-4 font-mono">
         <div class="flex items-center gap-1.5">
-          <span class="font-bold text-[#4A3525] select-all">${escapeHtml(acc.email)}</span>
-          <button type="button" class="btn-copy-email text-[#8C7A6B] hover:text-[#7B4B27] p-1 rounded" title="คัดลอกอีเมล">
+          <span class="font-bold text-[#5D4037] select-all">${escapeHtml(acc.email)}</span>
+          <button type="button" class="btn-copy-email text-[#8D6E63] hover:text-[#5D4037] p-1 rounded" title="คัดลอกอีเมล">
             <i data-lucide="copy" class="w-3.5 h-3.5"></i>
           </button>
         </div>
@@ -800,12 +800,12 @@ function renderAccountsTable() {
       <!-- Password -->
       <td class="py-3 px-4 font-mono">
         <div class="flex items-center gap-1.5">
-          <span class="acc-pass-masked text-[#8C7A6B]">••••••••</span>
-          <span class="acc-pass-raw hidden text-[#583116] select-all font-bold">${escapeHtml(acc.password)}</span>
-          <button type="button" class="btn-toggle-pass text-[#8C7A6B] hover:text-[#4A3525] p-1" title="ดู/ซ่อนรหัสผ่าน">
+          <span class="acc-pass-masked text-[#8D6E63]">••••••••</span>
+          <span class="acc-pass-raw hidden text-[#4E342E] select-all font-bold">${escapeHtml(acc.password)}</span>
+          <button type="button" class="btn-toggle-pass text-[#8D6E63] hover:text-[#5D4037] p-1" title="ดู/ซ่อนรหัสผ่าน">
             <i data-lucide="eye" class="w-3.5 h-3.5"></i>
           </button>
-          <button type="button" class="btn-copy-pass text-[#8C7A6B] hover:text-[#D88390] p-1" title="คัดลอกรหัสผ่าน">
+          <button type="button" class="btn-copy-pass text-[#8D6E63] hover:text-[#E5989B] p-1" title="คัดลอกรหัสผ่าน">
             <i data-lucide="copy" class="w-3.5 h-3.5"></i>
           </button>
         </div>
@@ -824,7 +824,7 @@ function renderAccountsTable() {
       </td>
 
       <!-- Note / Customer -->
-      <td class="py-3 px-4 text-[#583116] max-w-xs truncate">
+      <td class="py-3 px-4 text-[#4E342E] max-w-xs truncate">
         ${escapeHtml(acc.note || '-')}
       </td>
 
@@ -842,24 +842,28 @@ function renderAccountsTable() {
       <td class="py-3 px-4 font-mono">
         ${
           acc.lastOtp && acc.lastOtp.code
-            ? `<button type="button" class="btn-copy-last-otp px-2 py-0.5 rounded-lg bg-[#FFF9DB] border border-[#F9D776] text-[#7B4B27] font-bold text-xs hover:bg-[#FEE440] transition-all flex items-center gap-1" title="คลิกเพื่อคัดลอก OTP">
+            ? `<button type="button" class="btn-copy-last-otp px-2 py-0.5 rounded-lg bg-[#FFF8F3] border border-[#FFD9CE] text-[#5D4037] font-bold text-xs hover:bg-[#FFEFE8] transition-all flex items-center gap-1" title="คลิกเพื่อคัดลอก OTP">
                 <span>${escapeHtml(acc.lastOtp.code)}</span>
-                <i data-lucide="copy" class="w-3 h-3 text-[#7B4B27]"></i>
+                <i data-lucide="copy" class="w-3 h-3 text-[#5D4037]"></i>
               </button>`
             : (acc.lastOtp && Array.isArray(acc.lastOtp.links) && acc.lastOtp.links.length > 0)
-              ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#FDE8EC] border border-[#F4ACB7] text-[#D88390] font-bold text-[10px]">มีลิงก์ยืนยัน</span>`
-              : `<span class="text-[#8C7A6B] text-[11px]">-</span>`
+              ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#FFF0EB] border border-[#FFB4A2] text-[#E5989B] font-bold text-[10px]">มีลิงก์ยืนยัน</span>`
+              : `<span class="text-[#8D6E63] text-[11px]">-</span>`
         }
       </td>
 
       <!-- Actions -->
       <td class="py-3 px-4 text-right">
         <div class="flex items-center justify-end gap-1.5">
-          <button type="button" class="btn-fetch-otp px-3 py-1.5 bg-[#7B4B27] hover:bg-[#583116] text-white rounded-xl font-bold text-xs shadow-sm transition-all flex items-center gap-1.5">
+          <button type="button" class="btn-view-inbox px-2.5 py-1.5 bg-[#FFFDF5] hover:bg-[#FFF0EB] text-[#5D4037] border border-[#E8DCCF] rounded-full font-bold text-xs shadow-sm transition-all flex items-center gap-1 whitespace-nowrap" title="เปิดดูจดหมายที่ Forward มาจากเมลนี้">
+            <i data-lucide="inbox" class="w-3.5 h-3.5"></i>
+            <span>ดูเมล</span>
+          </button>
+          <button type="button" class="btn-fetch-otp px-3 py-1.5 bg-[#FFB4A2] hover:bg-[#FFA28D] text-[#4E342E] rounded-full font-bold text-xs shadow-sm transition-all flex items-center gap-1.5 whitespace-nowrap">
             <i data-lucide="mail-search" class="w-3.5 h-3.5"></i>
             <span>ดึง OTP</span>
           </button>
-          <button type="button" class="btn-delete-acc p-1.5 text-[#8C7A6B] hover:text-rose-600 rounded-lg transition-colors" title="ลบบัญชีนี้">
+          <button type="button" class="btn-delete-acc p-1.5 text-[#8D6E63] hover:text-rose-600 rounded-lg transition-colors" title="ลบบัญชีนี้">
             <i data-lucide="trash-2" class="w-4 h-4"></i>
           </button>
         </div>
@@ -894,6 +898,10 @@ function renderAccountsTable() {
       });
     }
 
+    tr.querySelector('.btn-view-inbox').addEventListener('click', () => {
+      openAccountInboxModal(acc);
+    });
+
     tr.querySelector('.btn-fetch-otp').addEventListener('click', () => {
       openTargetedOtpModal(acc);
     });
@@ -912,16 +920,16 @@ function renderAccountsTable() {
 
 function formatDurationBadge(duration, custom) {
   if (duration === '1_day') {
-    return `<span class="inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-bold bg-[#FFF9DB] text-[#7B4B27] border border-[#F9D776]">1 วัน</span>`;
+    return `<span class="inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-bold bg-[#FFF8F3] text-[#5D4037] border border-[#FFD9CE]">1 วัน</span>`;
   }
   if (duration === '7_days') {
-    return `<span class="inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-bold bg-[#FDE8EC] text-[#D88390] border border-[#F4ACB7]">7 วัน</span>`;
+    return `<span class="inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-bold bg-[#FFF0EB] text-[#E5989B] border border-[#FFB4A2]">7 วัน</span>`;
   }
   if (duration === '30_days' || !duration) {
-    return `<span class="inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-bold bg-[#FAF6F0] text-[#7B4B27] border border-[#EADBC8]">30 วัน</span>`;
+    return `<span class="inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-bold bg-[#FDFBF7] text-[#5D4037] border border-[#E8DCCF]">30 วัน</span>`;
   }
   const text = custom ? escapeHtml(custom) : 'อื่นๆ';
-  return `<span class="inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-bold bg-[#F8F3EC] text-[#583116] border border-[#EADBC8]">${text}</span>`;
+  return `<span class="inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-bold bg-[#FFFDF5] text-[#4E342E] border border-[#E8DCCF]">${text}</span>`;
 }
 
 // Create Account Submit
@@ -1063,16 +1071,16 @@ async function fetchTargetedOtp(accountId) {
     const emailData = data.data;
     if (emailData.otp) {
       targetOtpValue.textContent = emailData.otp;
-      targetOtpValue.className = "text-5xl font-black font-['JetBrains_Mono'] text-[#7B4B27] tracking-wider select-all";
+      targetOtpValue.className = "text-5xl font-black font-['JetBrains_Mono'] text-[#5D4037] tracking-wider select-all";
       btnCopyTargetOtp.classList.remove('hidden');
       targetCopyBtnText.textContent = `คัดลอกรหัส ${emailData.otp}`;
     } else {
       if (emailData.links && emailData.links.length > 0) {
         targetOtpValue.textContent = 'พบลิงก์ยืนยันในอีเมล';
-        targetOtpValue.className = "text-xl font-bold font-['Mali'] text-[#D88390] select-all";
+        targetOtpValue.className = "text-xl font-bold font-['Prompt'] text-[#E5989B] select-all";
       } else {
         targetOtpValue.textContent = 'ไม่พบรหัส OTP';
-        targetOtpValue.className = "text-2xl font-bold font-['Mali'] text-[#8C7A6B] select-all";
+        targetOtpValue.className = "text-2xl font-bold font-['Prompt'] text-[#8D6E63] select-all";
       }
       btnCopyTargetOtp.classList.add('hidden');
     }
@@ -1092,19 +1100,19 @@ async function fetchTargetedOtp(accountId) {
         linksSection.classList.remove('hidden');
         emailData.links.forEach((lk) => {
           const row = document.createElement('div');
-          row.className = 'flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 p-2.5 bg-white rounded-xl border border-[#EADBC8] shadow-xs';
+          row.className = 'flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 p-2.5 bg-white rounded-xl border border-[#E8DCCF] shadow-xs';
           row.innerHTML = `
             <div class="flex-1 min-w-0 pr-1">
-              <span class="block font-bold text-xs text-[#7B4B27] truncate">${escapeHtml(lk.label)}</span>
-              <span class="block text-[10px] text-[#8C7A6B] font-mono truncate">${escapeHtml(lk.url)}</span>
+              <span class="block font-bold text-xs text-[#5D4037] truncate">${escapeHtml(lk.label)}</span>
+              <span class="block text-[10px] text-[#8D6E63] font-mono truncate">${escapeHtml(lk.url)}</span>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <a href="${escapeHtml(lk.url)}" target="_blank" rel="noopener noreferrer"
-                class="px-3 py-1.5 bg-[#D88390] hover:bg-[#c66f7c] text-white rounded-xl text-xs font-bold flex items-center gap-1 shadow-xs transition-colors">
+                class="px-3 py-1.5 bg-[#E5989B] hover:bg-[#D48386] text-white rounded-xl text-xs font-bold flex items-center gap-1 shadow-xs transition-colors">
                 <span>เปิดลิงก์ทันที</span>
                 <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
               </a>
-              <button type="button" class="btn-copy-link px-2.5 py-1.5 bg-[#FAF6F0] hover:bg-[#F3ECE2] border border-[#EADBC8] text-[#7B4B27] rounded-xl text-xs font-semibold" data-url="${escapeHtml(lk.url)}">
+              <button type="button" class="btn-copy-link px-2.5 py-1.5 bg-[#FDFBF7] hover:bg-[#F5EBE1] border border-[#E8DCCF] text-[#5D4037] rounded-xl text-xs font-semibold" data-url="${escapeHtml(lk.url)}">
                 คัดลอก
               </button>
             </div>
@@ -1182,17 +1190,13 @@ async function loadGmailStatusBadge() {
     if (data.success && data.settings) {
       const s = data.settings;
       if (s.catchAllEmail && s.hasCatchAllPassword) {
-        heroGmailStatus.innerHTML = `Gmail กลาง: <strong>${escapeHtml(s.catchAllEmail)}</strong> (พร้อมดึง OTP)`;
-        if (heroGmailIcon) {
-          heroGmailIcon.setAttribute('data-lucide', 'check-circle');
-          heroGmailIcon.className = 'w-3.5 h-3.5 text-emerald-600';
-        }
+        heroGmailBadgeBtn.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#F0FDF4] hover:bg-[#DCFCE7] text-[#166534] border border-[#BBF7D0] text-xs font-bold transition-all shadow-sm';
+        heroGmailStatus.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span><span>Gmail กลาง: <strong>${escapeHtml(s.catchAllEmail)}</strong></span>`;
+        if (heroGmailIcon) heroGmailIcon.classList.add('hidden');
       } else {
-        heroGmailStatus.innerHTML = 'ยังไม่ได้ตั้งค่า Gmail กลาง — <strong>คลิกเพื่อตั้งค่า</strong>';
-        if (heroGmailIcon) {
-          heroGmailIcon.setAttribute('data-lucide', 'alert-circle');
-          heroGmailIcon.className = 'w-3.5 h-3.5 text-amber-600';
-        }
+        heroGmailBadgeBtn.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FFFBEB] hover:bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A] text-xs font-bold transition-all shadow-sm';
+        heroGmailStatus.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-500 inline-block"></span><span>ยังไม่ได้ตั้งค่า Gmail กลาง — คลิกเพื่อตั้งค่า</span>';
+        if (heroGmailIcon) heroGmailIcon.classList.add('hidden');
       }
       if (window.lucide) lucide.createIcons();
     }
@@ -1225,7 +1229,7 @@ async function openDomainSettingsModal() {
 async function handleTestImap() {
   if (!imapTestStatus) return;
   imapTestStatus.classList.remove('hidden');
-  imapTestStatus.className = 'p-2.5 rounded-xl text-[11px] font-semibold border bg-[#FAF6F0] border-[#EADBC8] text-[#7B4B27]';
+  imapTestStatus.className = 'p-2.5 rounded-xl text-[11px] font-semibold border bg-[#FDFBF7] border-[#E8DCCF] text-[#5D4037]';
   imapTestStatus.textContent = 'กำลังทดสอบเชื่อมต่อ Gmail...';
   btnTestImap.disabled = true;
 
@@ -1363,7 +1367,7 @@ function showToast(message, type = 'info') {
       ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
       : type === 'error'
       ? 'bg-rose-50 text-rose-800 border-rose-300'
-      : 'bg-white text-[#7B4B27] border-[#EADBC8]'
+      : 'bg-white text-[#5D4037] border-[#E8DCCF]'
   }`;
   toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
   toastContainer.appendChild(toast);
@@ -1391,4 +1395,256 @@ function formatThaiDateTime(dateInput) {
   const date = new Date(dateInput);
   if (isNaN(date.getTime())) return String(dateInput);
   return `${date.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })} เวลา ${date.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })} น.`;
+}
+
+// ==========================================
+// ACCOUNT INBOX VIEWER (Forwarded Emails)
+// ==========================================
+
+let activeInboxAccountId = null;
+let activeInboxEmails = [];
+let activeInboxSelectedIdx = 0;
+let activeInboxViewMode = 'html';
+
+const modalAccountInbox = document.getElementById('modalAccountInbox');
+const btnCloseAccountInbox = document.getElementById('btnCloseAccountInbox');
+const btnRefreshInbox = document.getElementById('btnRefreshInbox');
+const btnInboxOpenGmailSettings = document.getElementById('btnInboxOpenGmailSettings');
+const inboxAccountTitle = document.getElementById('inboxAccountTitle');
+const inboxCountTag = document.getElementById('inboxCountTag');
+const inboxLoading = document.getElementById('inboxLoading');
+const inboxEmpty = document.getElementById('inboxEmpty');
+const inboxEmptyMessage = document.getElementById('inboxEmptyMessage');
+const inboxContent = document.getElementById('inboxContent');
+const inboxListContainer = document.getElementById('inboxListContainer');
+const inboxReadSubject = document.getElementById('inboxReadSubject');
+const inboxReadFrom = document.getElementById('inboxReadFrom');
+const inboxReadDate = document.getElementById('inboxReadDate');
+const inboxReadFolder = document.getElementById('inboxReadFolder');
+const inboxReadOtpBox = document.getElementById('inboxReadOtpBox');
+const inboxReadOtpCode = document.getElementById('inboxReadOtpCode');
+const btnInboxCopyOtp = document.getElementById('btnInboxCopyOtp');
+const inboxReadLinksBox = document.getElementById('inboxReadLinksBox');
+const inboxReadLinksList = document.getElementById('inboxReadLinksList');
+const inboxReadIframe = document.getElementById('inboxReadIframe');
+const inboxReadTextPre = document.getElementById('inboxReadTextPre');
+const btnInboxViewHtml = document.getElementById('btnInboxViewHtml');
+const btnInboxViewText = document.getElementById('btnInboxViewText');
+
+if (btnCloseAccountInbox) {
+  btnCloseAccountInbox.addEventListener('click', () => {
+    modalAccountInbox.classList.add('hidden');
+    activeInboxAccountId = null;
+  });
+}
+if (modalAccountInbox) {
+  modalAccountInbox.addEventListener('click', (e) => {
+    if (e.target === modalAccountInbox) {
+      modalAccountInbox.classList.add('hidden');
+      activeInboxAccountId = null;
+    }
+  });
+}
+if (btnRefreshInbox) {
+  btnRefreshInbox.addEventListener('click', () => {
+    if (activeInboxAccountId) fetchAccountInbox(activeInboxAccountId);
+  });
+}
+if (btnInboxOpenGmailSettings) {
+  btnInboxOpenGmailSettings.addEventListener('click', () => {
+    modalAccountInbox.classList.add('hidden');
+    openDomainSettingsModal();
+  });
+}
+if (btnInboxCopyOtp) {
+  btnInboxCopyOtp.addEventListener('click', () => {
+    copyToClipboard(inboxReadOtpCode.textContent.trim(), 'คัดลอกรหัส OTP เรียบร้อย');
+  });
+}
+if (btnInboxViewHtml && btnInboxViewText) {
+  btnInboxViewHtml.addEventListener('click', () => {
+    activeInboxViewMode = 'html';
+    btnInboxViewHtml.className = 'px-2 py-1 rounded-lg bg-[#FFB4A2] text-[#4E342E] font-bold';
+    btnInboxViewText.className = 'px-2 py-1 rounded-lg text-[#5D4037] font-semibold';
+    renderInboxBody();
+  });
+  btnInboxViewText.addEventListener('click', () => {
+    activeInboxViewMode = 'text';
+    btnInboxViewText.className = 'px-2 py-1 rounded-lg bg-[#FFB4A2] text-[#4E342E] font-bold';
+    btnInboxViewHtml.className = 'px-2 py-1 rounded-lg text-[#5D4037] font-semibold';
+    renderInboxBody();
+  });
+}
+
+function openAccountInboxModal(account) {
+  activeInboxAccountId = account.id;
+  activeInboxEmails = [];
+  activeInboxSelectedIdx = 0;
+  inboxAccountTitle.textContent = account.email;
+  inboxCountTag.textContent = 'กำลังดึงรายการจดหมายจาก Gmail กลาง...';
+  modalAccountInbox.classList.remove('hidden');
+  if (window.lucide) lucide.createIcons();
+  fetchAccountInbox(account.id);
+}
+
+async function fetchAccountInbox(accountId) {
+  inboxLoading.classList.remove('hidden');
+  inboxEmpty.classList.add('hidden');
+  inboxContent.classList.add('hidden');
+  btnInboxOpenGmailSettings.classList.add('hidden');
+  btnRefreshInbox.disabled = true;
+
+  try {
+    const res = await fetch(`/api/accounts/${accountId}/inbox`, {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${AUTH_TOKEN}` }
+    });
+    const data = await res.json();
+    inboxLoading.classList.add('hidden');
+
+    if (!res.ok || !data.success) {
+      throw new Error(data.error || 'ไม่สามารถเปิดกล่องจดหมายได้');
+    }
+
+    activeInboxEmails = Array.isArray(data.emails) ? data.emails : [];
+    if (activeInboxEmails.length === 0) {
+      inboxCountTag.textContent = 'พบ 0 ฉบับ';
+      inboxEmptyMessage.textContent = data.message || 'ยังไม่พบจดหมายที่ Forward มาจากบัญชีนี้';
+      if (data.needsSetup) {
+        btnInboxOpenGmailSettings.classList.remove('hidden');
+      }
+      inboxEmpty.classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+      return;
+    }
+
+    inboxCountTag.textContent = `พบ ${activeInboxEmails.length} ฉบับล่าสุด (รวม INBOX และ Spam)`;
+    activeInboxSelectedIdx = 0;
+    renderInboxList();
+    selectInboxEmail(0);
+    inboxContent.classList.remove('hidden');
+    if (window.lucide) lucide.createIcons();
+
+    // Sync latest OTP badge in main table
+    const latest = activeInboxEmails[0];
+    if (latest && (latest.otp || (latest.links && latest.links.length > 0))) {
+      const idx = currentAccounts.findIndex(a => a.id === accountId);
+      if (idx !== -1) {
+        currentAccounts[idx].lastOtp = {
+          code: latest.otp || '',
+          links: latest.links || [],
+          subject: latest.subject
+        };
+        renderAccountsTable();
+      }
+    }
+  } catch (err) {
+    inboxLoading.classList.add('hidden');
+    inboxCountTag.textContent = 'เกิดข้อผิดพลาด';
+    inboxEmptyMessage.textContent = err.message;
+    inboxEmpty.classList.remove('hidden');
+    showToast(err.message, 'error');
+  } finally {
+    btnRefreshInbox.disabled = false;
+  }
+}
+
+function renderInboxList() {
+  inboxListContainer.innerHTML = '';
+  activeInboxEmails.forEach((mail, idx) => {
+    const isSelected = idx === activeInboxSelectedIdx;
+    const isSpam = /spam|junk|ขยะ/i.test(mail.folder || '');
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `w-full text-left p-3 border-b border-[#E8DCCF] transition-colors space-y-1 ${
+      isSelected ? 'bg-[#FFF8F3] border-l-4 border-l-[#FFB4A2]' : 'bg-white hover:bg-[#FDFBF7]'
+    }`;
+
+    const badges = [];
+    if (isSpam) badges.push(`<span class="px-1.5 py-0.5 rounded bg-rose-50 border border-rose-200 text-rose-700 text-[9px] font-bold">Spam</span>`);
+    if (mail.otp) badges.push(`<span class="px-1.5 py-0.5 rounded bg-[#FFF8F3] border border-[#FFD9CE] text-[#5D4037] font-mono text-[9px] font-bold">OTP: ${escapeHtml(mail.otp)}</span>`);
+    else if (Array.isArray(mail.links) && mail.links.length > 0) badges.push(`<span class="px-1.5 py-0.5 rounded bg-[#FFF0EB] border border-[#FFB4A2] text-[#E5989B] text-[9px] font-bold">มีลิงก์</span>`);
+
+    btn.innerHTML = `
+      <div class="flex items-start justify-between gap-2">
+        <span class="font-bold text-xs text-[#5D4037] line-clamp-2 leading-snug">${escapeHtml(mail.subject || '(ไม่มีหัวข้อ)')}</span>
+      </div>
+      <div class="text-[10px] text-[#8D6E63] truncate font-mono">${escapeHtml(mail.from || '')}</div>
+      <div class="flex flex-wrap items-center justify-between gap-1 pt-0.5">
+        <span class="text-[10px] text-[#E5989B]">${formatThaiDateTime(mail.date)}</span>
+        <div class="flex flex-wrap gap-1">${badges.join('')}</div>
+      </div>
+    `;
+    btn.addEventListener('click', () => selectInboxEmail(idx));
+    inboxListContainer.appendChild(btn);
+  });
+}
+
+function selectInboxEmail(idx) {
+  const mail = activeInboxEmails[idx];
+  if (!mail) return;
+  activeInboxSelectedIdx = idx;
+  renderInboxList();
+
+  inboxReadSubject.textContent = mail.subject || '(ไม่มีหัวข้อ)';
+  inboxReadFrom.textContent = mail.from || '(ไม่ทราบผู้ส่ง)';
+  inboxReadDate.textContent = formatThaiDateTime(mail.date);
+  inboxReadFolder.textContent = /spam|junk|ขยะ/i.test(mail.folder || '') ? 'Spam' : (mail.folder || 'INBOX');
+
+  if (mail.otp) {
+    inboxReadOtpCode.textContent = mail.otp;
+    inboxReadOtpBox.classList.remove('hidden');
+  } else {
+    inboxReadOtpBox.classList.add('hidden');
+  }
+
+  if (Array.isArray(mail.links) && mail.links.length > 0) {
+    inboxReadLinksList.innerHTML = '';
+    mail.links.forEach(lk => {
+      const row = document.createElement('div');
+      row.className = 'flex items-center justify-between gap-2 p-2 bg-white rounded-lg border border-[#E8DCCF]';
+      row.innerHTML = `
+        <div class="min-w-0 flex-1">
+          <span class="block text-[11px] font-bold text-[#5D4037] truncate">${escapeHtml(lk.label)}</span>
+          <span class="block text-[10px] text-[#8D6E63] font-mono truncate">${escapeHtml(lk.url)}</span>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <a href="${escapeHtml(lk.url)}" target="_blank" rel="noopener noreferrer"
+            class="px-2.5 py-1 bg-[#E5989B] hover:bg-[#D48386] text-white rounded-lg text-[10px] font-bold">
+            เปิดลิงก์
+          </a>
+          <button type="button" class="btn-inbox-copy-link px-2 py-1 bg-[#FDFBF7] hover:bg-[#F5EBE1] border border-[#E8DCCF] text-[#5D4037] rounded-lg text-[10px] font-semibold" data-url="${escapeHtml(lk.url)}">
+            คัดลอก
+          </button>
+        </div>
+      `;
+      row.querySelector('.btn-inbox-copy-link').addEventListener('click', (e) => {
+        copyToClipboard(e.currentTarget.getAttribute('data-url'), 'คัดลอกลิงก์เรียบร้อย');
+      });
+      inboxReadLinksList.appendChild(row);
+    });
+    inboxReadLinksBox.classList.remove('hidden');
+  } else {
+    inboxReadLinksBox.classList.add('hidden');
+  }
+
+  renderInboxBody();
+  if (window.lucide) lucide.createIcons();
+}
+
+function renderInboxBody() {
+  const mail = activeInboxEmails[activeInboxSelectedIdx];
+  if (!mail) return;
+
+  if (activeInboxViewMode === 'text') {
+    inboxReadIframe.classList.add('hidden');
+    inboxReadTextPre.classList.remove('hidden');
+    inboxReadTextPre.textContent = mail.bodyText || '(ไม่มีข้อความล้วน)';
+  } else {
+    inboxReadTextPre.classList.add('hidden');
+    inboxReadIframe.classList.remove('hidden');
+    const rawHtml = mail.bodyHtml || `<pre style="white-space:pre-wrap;font-family:sans-serif;">${escapeHtml(mail.bodyText || '')}</pre>`;
+    const wrappedHtml = `<!DOCTYPE html><html><head><meta charset="utf-8"><base target="_blank"><style>body{font-family:Prompt,Arial,sans-serif;font-size:13px;color:#333;padding:12px;margin:0;word-wrap:break-word;background:#fff;}img{max-width:100%;height:auto;}a{color:#D48386;}</style></head><body>${rawHtml}</body></html>`;
+    inboxReadIframe.srcdoc = wrappedHtml;
+  }
 }
