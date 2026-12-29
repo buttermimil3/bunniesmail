@@ -385,6 +385,11 @@ app.get(['/api/auth/check', '/auth/check'], async (req, res) => {
       session.shopName = freshShop.shopName || session.shopName;
       session.email = freshShop.email || session.email;
       session.avatar = freshShop.avatar || session.avatar || '';
+      session.subtitle = freshShop.subtitle !== undefined ? freshShop.subtitle : '';
+      session.badge = freshShop.badge !== undefined ? freshShop.badge : 'メール管理';
+      session.notice = freshShop.notice !== undefined ? freshShop.notice : '';
+      session.banner = freshShop.banner || '';
+      session.bannerPreset = freshShop.bannerPreset || 'bakery';
     }
   } catch (e) {}
 
@@ -401,13 +406,21 @@ app.post(['/api/auth/logout', '/auth/logout'], (req, res) => {
   res.json({ success: true, message: 'ออกจากระบบเรียบร้อย' });
 });
 
-// Update Shop Profile (Avatar & Name)
+// Update Shop Profile (Avatar, Banner, Name, Subtitle, Badge, Notice)
 app.post(['/api/shop/profile', '/shop/profile'], requireAuth, async (req, res) => {
   const shopId = req.user.shopId;
-  const { avatar, shopName } = req.body;
+  const { avatar, shopName, subtitle, badge, notice, banner, bannerPreset } = req.body;
 
   try {
-    const updated = await db.updateShopProfile(shopId, { avatar, shopName });
+    const updated = await db.updateShopProfile(shopId, {
+      avatar,
+      shopName,
+      subtitle,
+      badge,
+      notice,
+      banner,
+      bannerPreset
+    });
 
     const authHeader = req.headers.authorization;
     if (authHeader && authHeader.startsWith('Bearer ')) {
@@ -415,13 +428,21 @@ app.post(['/api/shop/profile', '/shop/profile'], requireAuth, async (req, res) =
       const session = activeSessions.get(token);
       if (session) {
         if (avatar !== undefined) session.avatar = avatar;
-        if (shopName) session.shopName = shopName;
+        if (shopName !== undefined && String(shopName).trim()) session.shopName = String(shopName).trim();
+        if (subtitle !== undefined) session.subtitle = String(subtitle).trim();
+        if (badge !== undefined) session.badge = String(badge).trim();
+        if (notice !== undefined) session.notice = String(notice).trim();
+        if (banner !== undefined) session.banner = banner;
+        if (bannerPreset !== undefined) session.bannerPreset = bannerPreset;
       }
     }
 
     res.json({
       success: true,
-      message: 'อัปเดตข้อมูลร้านค้าเรียบร้อย',
+      message: updated.needsBannerSql
+        ? 'บันทึกชื่อและข้อความแล้ว (แต่รูปพื้นหลังต้องรัน SQL เพิ่มคอลัมน์ใน Supabase ก่อนครับ)'
+        : 'อัปเดตการตั้งค่าร้านค้าเรียบร้อยแล้ว',
+      needsBannerSql: Boolean(updated.needsBannerSql),
       shop: updated
     });
   } catch (err) {

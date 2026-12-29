@@ -295,6 +295,10 @@
             <i data-lucide="mail-plus" class="w-3.5 h-3.5 text-[#E5989B]"></i>
             <span class="hidden md:inline">Gmail กลาง</span>
           </button>
+          <button id="btnOpenShopSettings" title="ตั้งค่าร้านค้า พื้นหลัง โปรไฟล์ ชื่อร้าน" class="px-3 py-1.5 rounded-full border border-[#E8DCCF] bg-white hover:bg-[#FFFDF5] text-[#6D4C41] text-xs font-bold flex items-center gap-1.5 transition-all">
+            <i data-lucide="palette" class="w-3.5 h-3.5 text-[#E5989B]"></i>
+            <span class="hidden lg:inline">ตั้งค่าร้าน</span>
+          </button>
           <button id="btnOpenChangePass" title="เปลี่ยนรหัสผ่านร้านค้า" class="p-2 rounded-full border border-[#E8DCCF] bg-white hover:bg-[#FFFDF5] text-[#6D4C41] transition-all">
             <i data-lucide="key" class="w-3.5 h-3.5"></i>
           </button>
@@ -313,19 +317,25 @@
     <main id="viewAccounts" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-5">
 
       <!-- ============================================================ -->
-      <!-- HERO SECTION (Exact mikixapppre Warm Bakery Card Layout)     -->
+      <!-- HERO SECTION (Balanced mikixapppre Warm Bakery Card Layout)  -->
       <!-- ============================================================ -->
       <section class="miki-card overflow-hidden">
-        <!-- Soft Pastel Bakery Gradient Banner -->
-        <div class="miki-hero-banner h-28 sm:h-36 w-full relative"></div>
+        <!-- Soft Pastel Bakery Banner / Custom Cover Image -->
+        <div id="heroBannerContainer" class="miki-hero-banner h-32 sm:h-40 w-full relative overflow-hidden group">
+          <img id="heroBannerImg" src="" alt="Banner" class="w-full h-full object-cover hidden">
+          <button type="button" id="btnHeroEditBanner" class="absolute top-3 right-3 px-3 py-1.5 rounded-full bg-white/85 hover:bg-white text-[#5D4037] border border-[#E8DCCF] text-[11px] font-bold shadow-sm backdrop-blur-sm flex items-center gap-1.5 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+            <i data-lucide="image-plus" class="w-3.5 h-3.5 text-[#E5989B]"></i>
+            <span>แต่งหน้าร้าน / พื้นหลัง</span>
+          </button>
+        </div>
 
-        <!-- Profile Row + Status Pill -->
-        <div class="px-5 sm:px-7 pb-5 -mt-10 relative z-10 space-y-4">
-          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div class="flex items-end gap-4">
-              <!-- Editable Shop Avatar -->
-              <label for="heroAvatarInput" class="bear-avatar-container group cursor-pointer block" title="คลิกเพื่อเปลี่ยนรูปโปรไฟล์ร้านค้า">
-                <div class="bear-avatar-circle">
+        <!-- Profile Row (Cleanly aligned BELOW banner, only avatar overlaps) -->
+        <div class="px-5 sm:px-7 pt-3.5 pb-5 relative z-10 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-start sm:items-center gap-4 min-w-0">
+              <!-- Editable Shop Avatar (overlaps banner nicely) -->
+              <label for="heroAvatarInput" class="bear-avatar-container -mt-12 sm:-mt-14 group cursor-pointer block" title="คลิกเพื่อเปลี่ยนรูปโปรไฟล์ร้านค้า">
+                <div class="bear-avatar-circle bg-white">
                   <img id="heroShopAvatar" src="" alt="Profile" class="w-full h-full object-cover hidden">
                   <div id="heroDefaultIcon" class="flex flex-col items-center justify-center text-[#5D4037]">
                     <i data-lucide="store" class="w-8 h-8"></i>
@@ -338,38 +348,39 @@
               </label>
               <input type="file" id="heroAvatarInput" accept="image/*" class="hidden">
 
-              <div class="pb-1 space-y-1 min-w-0">
+              <!-- Shop Name & Subtitle sit comfortably on white area -->
+              <div class="space-y-1 min-w-0 pt-0.5">
                 <div class="flex flex-wrap items-center gap-2">
                   <h2 class="text-xl sm:text-2xl font-extrabold text-[#5D4037] leading-tight" id="heroShopName">Bunnieschi Shop</h2>
-                  <span class="px-2.5 py-0.5 rounded-full bg-[#FFF0EB] border border-[#FFD9CE] text-[10px] font-bold text-[#8D6E63]">
+                  <span id="heroShopBadge" class="px-2.5 py-0.5 rounded-full bg-[#FFF0EB] border border-[#FFD9CE] text-[10px] font-bold text-[#8D6E63]">
                     メール管理
                   </span>
                 </div>
-                <p class="text-xs text-[#8D6E63] font-medium">
+                <p id="heroShopSubtitle" class="text-xs text-[#8D6E63] font-medium">
                   คลังเมล Outlook / Hotmail และเปิดอ่านจดหมาย / ดึงรหัส OTP ผ่าน Gmail กลาง
                 </p>
               </div>
             </div>
 
-            <!-- Right Status Pill (like เปิดเตาพร้อมส่ง OPEN) -->
-            <div class="flex items-center gap-2 sm:pb-1 shrink-0">
-              <button type="button" id="heroGmailBadgeBtn" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#F0FDF4] hover:bg-[#DCFCE7] text-[#166534] border border-[#BBF7D0] text-xs font-bold transition-all shadow-sm">
-                <i data-lucide="mail" class="w-3.5 h-3.5 text-[#E5989B]" id="heroGmailIcon"></i>
+            <!-- Right Status Pill (clean, no duplicate icon) -->
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" id="heroGmailBadgeBtn" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#F0FDF4] hover:bg-[#DCFCE7] text-[#166534] border border-[#BBF7D0] text-xs font-bold transition-all shadow-sm">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block" id="heroGmailDot"></span>
                 <span id="heroGmailStatus">กำลังตรวจสอบการตั้งค่า Gmail กลาง...</span>
               </button>
             </div>
           </div>
 
-          <!-- Dashed Parchment Memo Note (Exact mikixapppre touch) -->
+          <!-- Dashed Parchment Memo Note (Editable!) -->
           <div class="miki-memo-note px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#6D4C41]">
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 min-w-0">
               <span class="inline-block w-2 h-2 rounded-full bg-[#FFB4A2] shrink-0"></span>
-              <span>คลิก <strong>“ดูเมล”</strong> เพื่อเปิดอ่านจดหมายทั้งหมดที่ Forward มา หรือกด <strong>“ดึง OTP”</strong> เพื่อคัดลอกรหัสและลิงก์ยืนยันทันที</span>
+              <span id="heroShopNotice" class="truncate">คลิก “ดูเมล” เพื่อเปิดอ่านจดหมายทั้งหมดที่ Forward มา หรือกด “ดึง OTP” เพื่อคัดลอกรหัสและลิงก์ยืนยันทันที</span>
             </div>
-            <label for="heroAvatarInput" class="text-[11px] font-semibold text-[#8D6E63] hover:text-[#5D4037] cursor-pointer inline-flex items-center gap-1 shrink-0">
-              <i data-lucide="camera" class="w-3 h-3"></i>
-              <span>เปลี่ยนรูปโปรไฟล์</span>
-            </label>
+            <button type="button" id="btnMemoOpenShopSettings" class="text-[11px] font-bold text-[#8D6E63] hover:text-[#5D4037] inline-flex items-center gap-1 shrink-0 transition-colors">
+              <i data-lucide="settings-2" class="w-3.5 h-3.5 text-[#E5989B]"></i>
+              <span>ตั้งค่าร้าน / พื้นหลัง</span>
+            </button>
           </div>
         </div>
       </section>
@@ -447,23 +458,23 @@
       <!-- ACTION & FILTER BAR (Exact mikixapppre Pill Bar)             -->
       <!-- ============================================================ -->
       <section class="miki-card p-4 flex flex-col gap-3">
-        <div class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-          <!-- App Filter Chips Container in Cream Segmented Track -->
-          <div class="flex items-center gap-1 overflow-x-auto bg-[#F5EBE1] p-1 rounded-full text-xs max-w-full" id="appFilterChipsList">
-            <button type="button" data-app="all" class="app-chip active px-3.5 py-1.5 rounded-full bg-white text-[#5D4037] shadow-sm font-bold whitespace-nowrap">
-              ทั้งหมด
-            </button>
+        <!-- Row 1: App Filter Chips (full width, clean scroll) -->
+        <div class="flex items-center gap-1 overflow-x-auto bg-[#F5EBE1] p-1 rounded-full text-xs w-full" id="appFilterChipsList">
+          <button type="button" data-app="all" class="app-chip active px-3.5 py-1.5 rounded-full bg-white text-[#5D4037] shadow-sm font-bold whitespace-nowrap">
+            ทั้งหมด
+          </button>
+        </div>
+
+        <!-- Row 2: Search + Duration + Add Button -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-[#A1887F] absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="accountSearchInput" placeholder="ค้นหาตามอีเมล, โน้ตลูกค้า, หรือแอป..."
+              class="w-full pl-9 pr-3 py-2 bg-[#FFFDF7] border-[1.5px] border-[#E8DCCF] rounded-full text-xs focus:outline-none focus:border-[#FFB4A2] focus:ring-2 focus:ring-[#FFB4A2]/25 text-[#5D4037]">
           </div>
 
-          <!-- Search & Create -->
-          <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
-            <div class="relative flex-1 sm:w-56">
-              <i data-lucide="search" class="w-3.5 h-3.5 text-[#A1887F] absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-              <input type="text" id="accountSearchInput" placeholder="ค้นหาเมล, โน้ต, แอป..."
-                class="w-full pl-9 pr-3 py-2 bg-[#FFFDF7] border-[1.5px] border-[#E8DCCF] rounded-full text-xs focus:outline-none focus:border-[#FFB4A2] focus:ring-2 focus:ring-[#FFB4A2]/25 text-[#5D4037]">
-            </div>
-
-            <select id="durationFilterSelect" class="bg-[#FFFDF7] border-[1.5px] border-[#E8DCCF] rounded-full px-3 py-2 text-xs text-[#5D4037] focus:outline-none focus:border-[#FFB4A2]">
+          <div class="flex items-center gap-2 shrink-0">
+            <select id="durationFilterSelect" class="bg-[#FFFDF7] border-[1.5px] border-[#E8DCCF] rounded-full px-3.5 py-2 text-xs text-[#5D4037] focus:outline-none focus:border-[#FFB4A2]">
               <option value="all">ทุกอายุ</option>
               <option value="1_day">1 วัน</option>
               <option value="7_days">7 วัน</option>
@@ -471,7 +482,7 @@
               <option value="other">อื่นๆ</option>
             </select>
 
-            <button type="button" id="btnOpenCreateModal" class="px-4 py-2 btn-cute-primary text-xs flex items-center justify-center gap-1.5 whitespace-nowrap">
+            <button type="button" id="btnOpenCreateModal" class="flex-1 sm:flex-none px-4 py-2 btn-cute-primary text-xs flex items-center justify-center gap-1.5 whitespace-nowrap">
               <i data-lucide="plus-circle" class="w-4 h-4"></i>
               <span>เพิ่มเมล Outlook / Hotmail</span>
             </button>
@@ -871,6 +882,114 @@
             <span>บันทึกการตั้งค่า</span>
           </button>
         </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: ตั้งค่าร้านค้า พื้นหลัง โปรไฟล์ ชื่อร้าน และข้อความหน้าร้าน -->
+  <div id="modalShopSettings" class="fixed inset-0 bg-[#5D4037]/40 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white border border-[#E8DCCF] rounded-[28px] max-w-xl w-full p-6 shadow-2xl space-y-4 text-xs max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-[#E8DCCF] pb-3">
+        <h3 class="font-bold text-sm text-[#5D4037] flex items-center gap-2">
+          <i data-lucide="palette" class="w-4 h-4 text-[#E5989B]"></i>
+          <span>ตั้งค่าร้านค้า / พื้นหลัง / โปรไฟล์</span>
+        </h3>
+        <button type="button" id="btnCloseShopSettings" class="text-[#8D6E63] hover:text-[#5D4037]"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+
+      <form id="shopSettingsForm" class="space-y-4">
+        <!-- Live Banner + Avatar Preview -->
+        <div class="rounded-2xl overflow-hidden border border-[#E8DCCF] bg-white">
+          <div id="shopSetBannerPreview" class="h-24 w-full relative overflow-hidden" style="background: linear-gradient(125deg, #FFDEE9 0%, #FFE8CC 32%, #FFF8E7 56%, #E0F2FE 82%, #FFD9CE 100%);">
+            <img id="shopSetBannerPreviewImg" src="" alt="Banner Preview" class="w-full h-full object-cover hidden">
+          </div>
+          <div class="px-4 pb-3 flex items-center gap-3">
+            <div class="w-14 h-14 -mt-7 rounded-full border-2 border-[#FFD9CE] bg-white overflow-hidden flex items-center justify-center shadow-sm shrink-0 relative z-10">
+              <img id="shopSetAvatarPreviewImg" src="" alt="Avatar Preview" class="w-full h-full object-cover hidden">
+              <i id="shopSetAvatarFallback" data-lucide="store" class="w-6 h-6 text-[#5D4037]"></i>
+            </div>
+            <div class="pt-1 min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span id="shopSetNamePreview" class="font-extrabold text-sm text-[#5D4037] truncate">Bunnieschi Shop</span>
+                <span id="shopSetBadgePreview" class="px-2 py-0.5 rounded-full bg-[#FFF0EB] border border-[#FFD9CE] text-[9px] font-bold text-[#8D6E63]">メール管理</span>
+              </div>
+              <p id="shopSetSubtitlePreview" class="text-[11px] text-[#8D6E63] truncate">คลังเมล Outlook / Hotmail</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Banner Preset Picker & Custom Upload -->
+        <div class="space-y-2">
+          <label class="block font-bold text-[#5D4037]">พื้นหลังแบนเนอร์</label>
+          <div class="grid grid-cols-4 gap-2" id="bannerPresetPicker">
+            <button type="button" class="btn-banner-preset h-10 rounded-xl border-2 border-[#FFB4A2] shadow-xs" data-preset="bakery" title="Bakery Peach"
+              style="background: linear-gradient(125deg, #FFDEE9 0%, #FFE8CC 32%, #FFF8E7 56%, #E0F2FE 82%, #FFD9CE 100%);"></button>
+            <button type="button" class="btn-banner-preset h-10 rounded-xl border border-[#E8DCCF]" data-preset="strawberry" title="Strawberry Milk"
+              style="background: linear-gradient(125deg, #FFE4EC 0%, #FFC8DD 48%, #FFF0F6 100%);"></button>
+            <button type="button" class="btn-banner-preset h-10 rounded-xl border border-[#E8DCCF]" data-preset="matcha" title="Matcha Cream"
+              style="background: linear-gradient(125deg, #DCFCE7 0%, #FEF9C3 52%, #FFFDF5 100%);"></button>
+            <button type="button" class="btn-banner-preset h-10 rounded-xl border border-[#E8DCCF]" data-preset="lavender" title="Lavender Cloud"
+              style="background: linear-gradient(125deg, #EDE9FE 0%, #FCE7F3 52%, #E0F2FE 100%);"></button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 pt-0.5">
+            <label for="inputShopBannerFile" class="px-3 py-1.5 rounded-full btn-cute-pink text-[11px] cursor-pointer inline-flex items-center gap-1.5">
+              <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
+              <span>อัปโหลดรูปพื้นหลัง</span>
+            </label>
+            <input type="file" id="inputShopBannerFile" accept="image/*" class="hidden">
+            <button type="button" id="btnRemoveBannerImg" class="px-3 py-1.5 rounded-full btn-miki-white text-[11px] text-[#8D6E63]">
+              ใช้สีพาสเทลแทนรูป
+            </button>
+          </div>
+        </div>
+
+        <!-- Profile Avatar Upload -->
+        <div class="space-y-1.5">
+          <label class="block font-bold text-[#5D4037]">รูปโปรไฟล์ร้านค้า</label>
+          <div class="flex items-center gap-2">
+            <label for="inputShopAvatarFile" class="px-3 py-1.5 rounded-full btn-cute-pink text-[11px] cursor-pointer inline-flex items-center gap-1.5">
+              <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+              <span>เลือกรูปโปรไฟล์</span>
+            </label>
+            <input type="file" id="inputShopAvatarFile" accept="image/*" class="hidden">
+            <button type="button" id="btnRemoveAvatarImg" class="px-3 py-1.5 rounded-full btn-miki-white text-[11px] text-[#8D6E63]">
+              ลบรูปโปรไฟล์
+            </button>
+          </div>
+        </div>
+
+        <!-- Shop Name & Badge -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block font-bold text-[#5D4037] mb-1">ชื่อร้าน</label>
+            <input type="text" id="inputShopSetName" placeholder="เช่น Bunnieschi Shop" required
+              class="w-full px-3.5 py-2 bg-[#FFFDF7] border-[1.5px] border-[#E8DCCF] rounded-2xl text-xs text-[#5D4037] focus:outline-none focus:border-[#FFB4A2]">
+          </div>
+          <div>
+            <label class="block font-bold text-[#5D4037] mb-1">ป้ายเล็กข้างชื่อ</label>
+            <input type="text" id="inputShopSetBadge" placeholder="เช่น メール管理"
+              class="w-full px-3.5 py-2 bg-[#FFFDF7] border-[1.5px] border-[#E8DCCF] rounded-2xl text-xs text-[#5D4037] focus:outline-none focus:border-[#FFB4A2]">
+          </div>
+        </div>
+
+        <!-- Subtitle -->
+        <div>
+          <label class="block font-bold text-[#5D4037] mb-1">ข้อความใต้ชื่อร้าน</label>
+          <input type="text" id="inputShopSetSubtitle" placeholder="เช่น คลังเมล Outlook / Hotmail และเปิดอ่านจดหมาย / ดึง OTP"
+            class="w-full px-3.5 py-2 bg-[#FFFDF7] border-[1.5px] border-[#E8DCCF] rounded-2xl text-xs text-[#5D4037] focus:outline-none focus:border-[#FFB4A2]">
+        </div>
+
+        <!-- Notice / Memo text -->
+        <div>
+          <label class="block font-bold text-[#5D4037] mb-1">ข้อความแถบโน้ตด้านล่าง</label>
+          <input type="text" id="inputShopSetNotice" placeholder="เช่น คลิก “ดูเมล” เพื่อเปิดอ่านจดหมาย หรือกด “ดึง OTP” ได้ทันที"
+            class="w-full px-3.5 py-2 bg-[#FFFDF7] border-[1.5px] border-[#E8DCCF] rounded-2xl text-xs text-[#5D4037] focus:outline-none focus:border-[#FFB4A2]">
+        </div>
+
+        <button type="submit" id="btnSaveShopSettings" class="w-full py-2.5 rounded-full btn-cute-primary font-bold flex items-center justify-center gap-2">
+          <i data-lucide="save" class="w-4 h-4"></i>
+          <span>บันทึกการแต่งหน้าร้าน</span>
+        </button>
       </form>
     </div>
   </div>
@@ -1427,15 +1546,63 @@ async function checkAuth() {
   }
 }
 
+const BANNER_PRESETS = {
+  bakery: 'linear-gradient(125deg, #FFDEE9 0%, #FFE8CC 32%, #FFF8E7 56%, #E0F2FE 82%, #FFD9CE 100%)',
+  strawberry: 'linear-gradient(125deg, #FFE4EC 0%, #FFC8DD 48%, #FFF0F6 100%)',
+  matcha: 'linear-gradient(125deg, #DCFCE7 0%, #FEF9C3 52%, #FFFDF5 100%)',
+  lavender: 'linear-gradient(125deg, #EDE9FE 0%, #FCE7F3 52%, #E0F2FE 100%)'
+};
+
+const DEFAULT_SUBTITLE = 'คลังเมล Outlook / Hotmail และเปิดอ่านจดหมาย / ดึงรหัส OTP ผ่าน Gmail กลาง';
+const DEFAULT_NOTICE = 'คลิก “ดูเมล” เพื่อเปิดอ่านจดหมายทั้งหมดที่ Forward มา หรือกด “ดึง OTP” เพื่อคัดลอกรหัสและลิงก์ยืนยันทันที';
+
 function applyShopBranding(shop) {
-  if (shop && shop.shopName) {
-    headerShopName.textContent = shop.shopName;
-    heroShopName.textContent = shop.shopName;
+  if (!shop) return;
+  const shopName = shop.shopName || 'Bunnieschi Shop';
+  headerShopName.textContent = shopName;
+  heroShopName.textContent = shopName;
+
+  const badgeEl = document.getElementById('heroShopBadge');
+  if (badgeEl) {
+    const badgeText = shop.badge !== undefined && shop.badge !== null ? String(shop.badge).trim() : 'メール管理';
+    if (badgeText) {
+      badgeEl.textContent = badgeText;
+      badgeEl.classList.remove('hidden');
+    } else {
+      badgeEl.classList.add('hidden');
+    }
   }
+
+  const subtitleEl = document.getElementById('heroShopSubtitle');
+  if (subtitleEl) {
+    subtitleEl.textContent = (shop.subtitle && shop.subtitle.trim()) ? shop.subtitle.trim() : DEFAULT_SUBTITLE;
+  }
+
+  const noticeEl = document.getElementById('heroShopNotice');
+  if (noticeEl) {
+    noticeEl.textContent = (shop.notice && shop.notice.trim()) ? shop.notice.trim() : DEFAULT_NOTICE;
+  }
+
+  const heroBannerContainer = document.getElementById('heroBannerContainer');
+  const heroBannerImg = document.getElementById('heroBannerImg');
+  const presetCss = BANNER_PRESETS[shop.bannerPreset] || BANNER_PRESETS.bakery;
+  if (heroBannerContainer) {
+    heroBannerContainer.style.background = presetCss;
+  }
+  if (heroBannerImg) {
+    if (shop.banner) {
+      heroBannerImg.src = shop.banner;
+      heroBannerImg.classList.remove('hidden');
+    } else {
+      heroBannerImg.src = '';
+      heroBannerImg.classList.add('hidden');
+    }
+  }
+
   const heroShopAvatar = document.getElementById('heroShopAvatar');
   const heroDefaultIcon = document.getElementById('heroDefaultIcon');
   if (heroShopAvatar && heroDefaultIcon) {
-    if (shop && shop.avatar) {
+    if (shop.avatar) {
       heroShopAvatar.src = shop.avatar;
       heroShopAvatar.classList.remove('hidden');
       heroDefaultIcon.classList.add('hidden');
@@ -2191,13 +2358,15 @@ async function loadGmailStatusBadge() {
     if (data.success && data.settings) {
       const s = data.settings;
       if (s.catchAllEmail && s.hasCatchAllPassword) {
-        heroGmailBadgeBtn.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#F0FDF4] hover:bg-[#DCFCE7] text-[#166534] border border-[#BBF7D0] text-xs font-bold transition-all shadow-sm';
-        heroGmailStatus.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span><span>Gmail กลาง: <strong>${escapeHtml(s.catchAllEmail)}</strong></span>`;
-        if (heroGmailIcon) heroGmailIcon.classList.add('hidden');
+        heroGmailBadgeBtn.className = 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#F0FDF4] hover:bg-[#DCFCE7] text-[#166534] border border-[#BBF7D0] text-xs font-bold transition-all shadow-sm';
+        heroGmailStatus.innerHTML = `Gmail กลาง: <strong>${escapeHtml(s.catchAllEmail)}</strong>`;
+        const dotEl = document.getElementById('heroGmailDot');
+        if (dotEl) dotEl.className = 'w-2 h-2 rounded-full bg-emerald-500 inline-block';
       } else {
-        heroGmailBadgeBtn.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FFFBEB] hover:bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A] text-xs font-bold transition-all shadow-sm';
-        heroGmailStatus.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-500 inline-block"></span><span>ยังไม่ได้ตั้งค่า Gmail กลาง — คลิกเพื่อตั้งค่า</span>';
-        if (heroGmailIcon) heroGmailIcon.classList.add('hidden');
+        heroGmailBadgeBtn.className = 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FFFBEB] hover:bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A] text-xs font-bold transition-all shadow-sm';
+        heroGmailStatus.innerHTML = 'ยังไม่ได้ตั้งค่า Gmail กลาง — คลิกเพื่อตั้งค่า';
+        const dotEl = document.getElementById('heroGmailDot');
+        if (dotEl) dotEl.className = 'w-2 h-2 rounded-full bg-amber-500 inline-block';
       }
       if (window.lucide) lucide.createIcons();
     }
@@ -2648,6 +2817,230 @@ function renderInboxBody() {
     const wrappedHtml = `<!DOCTYPE html><html><head><meta charset="utf-8"><base target="_blank"><style>body{font-family:Prompt,Arial,sans-serif;font-size:13px;color:#333;padding:12px;margin:0;word-wrap:break-word;background:#fff;}img{max-width:100%;height:auto;}a{color:#D48386;}</style></head><body>${rawHtml}</body></html>`;
     inboxReadIframe.srcdoc = wrappedHtml;
   }
+}
+
+// ==========================================
+// SHOP SETTINGS MODAL (Banner / Avatar / Text)
+// ==========================================
+
+let draftShopAvatar = '';
+let draftShopBanner = '';
+let draftBannerPreset = 'bakery';
+
+const modalShopSettings = document.getElementById('modalShopSettings');
+const btnOpenShopSettings = document.getElementById('btnOpenShopSettings');
+const btnMemoOpenShopSettings = document.getElementById('btnMemoOpenShopSettings');
+const btnHeroEditBanner = document.getElementById('btnHeroEditBanner');
+const btnCloseShopSettings = document.getElementById('btnCloseShopSettings');
+const shopSettingsForm = document.getElementById('shopSettingsForm');
+const inputShopSetName = document.getElementById('inputShopSetName');
+const inputShopSetBadge = document.getElementById('inputShopSetBadge');
+const inputShopSetSubtitle = document.getElementById('inputShopSetSubtitle');
+const inputShopSetNotice = document.getElementById('inputShopSetNotice');
+const inputShopBannerFile = document.getElementById('inputShopBannerFile');
+const btnRemoveBannerImg = document.getElementById('btnRemoveBannerImg');
+const inputShopAvatarFile = document.getElementById('inputShopAvatarFile');
+const btnRemoveAvatarImg = document.getElementById('btnRemoveAvatarImg');
+const shopSetBannerPreview = document.getElementById('shopSetBannerPreview');
+const shopSetBannerPreviewImg = document.getElementById('shopSetBannerPreviewImg');
+const shopSetAvatarPreviewImg = document.getElementById('shopSetAvatarPreviewImg');
+const shopSetAvatarFallback = document.getElementById('shopSetAvatarFallback');
+const shopSetNamePreview = document.getElementById('shopSetNamePreview');
+const shopSetBadgePreview = document.getElementById('shopSetBadgePreview');
+const shopSetSubtitlePreview = document.getElementById('shopSetSubtitlePreview');
+const btnSaveShopSettings = document.getElementById('btnSaveShopSettings');
+
+function resizeImageFile(file, maxWidth, maxHeight, quality = 0.8) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        let w = img.width;
+        let h = img.height;
+        if (w > maxWidth) { h = Math.round((h * maxWidth) / w); w = maxWidth; }
+        if (h > maxHeight) { w = Math.round((w * maxHeight) / h); h = maxHeight; }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = reject;
+      img.src = ev.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+function updateShopSettingsPreview() {
+  if (shopSetBannerPreview) {
+    shopSetBannerPreview.style.background = BANNER_PRESETS[draftBannerPreset] || BANNER_PRESETS.bakery;
+  }
+  if (shopSetBannerPreviewImg) {
+    if (draftShopBanner) {
+      shopSetBannerPreviewImg.src = draftShopBanner;
+      shopSetBannerPreviewImg.classList.remove('hidden');
+    } else {
+      shopSetBannerPreviewImg.src = '';
+      shopSetBannerPreviewImg.classList.add('hidden');
+    }
+  }
+  if (shopSetAvatarPreviewImg && shopSetAvatarFallback) {
+    if (draftShopAvatar) {
+      shopSetAvatarPreviewImg.src = draftShopAvatar;
+      shopSetAvatarPreviewImg.classList.remove('hidden');
+      shopSetAvatarFallback.classList.add('hidden');
+    } else {
+      shopSetAvatarPreviewImg.src = '';
+      shopSetAvatarPreviewImg.classList.add('hidden');
+      shopSetAvatarFallback.classList.remove('hidden');
+    }
+  }
+  if (shopSetNamePreview) shopSetNamePreview.textContent = inputShopSetName.value.trim() || 'Bunnieschi Shop';
+  if (shopSetBadgePreview) {
+    const b = inputShopSetBadge.value.trim();
+    shopSetBadgePreview.textContent = b;
+    shopSetBadgePreview.classList.toggle('hidden', !b);
+  }
+  if (shopSetSubtitlePreview) shopSetSubtitlePreview.textContent = inputShopSetSubtitle.value.trim() || DEFAULT_SUBTITLE;
+
+  document.querySelectorAll('.btn-banner-preset').forEach(btn => {
+    const active = !draftShopBanner && btn.getAttribute('data-preset') === draftBannerPreset;
+    btn.className = active
+      ? 'btn-banner-preset h-10 rounded-xl border-2 border-[#FFB4A2] ring-2 ring-[#FFB4A2]/40'
+      : 'btn-banner-preset h-10 rounded-xl border border-[#E8DCCF] opacity-85 hover:opacity-100';
+  });
+}
+
+function openShopSettingsModal() {
+  if (!modalShopSettings) return;
+  const s = currentShop || {};
+  draftShopAvatar = s.avatar || '';
+  draftShopBanner = s.banner || '';
+  draftBannerPreset = s.bannerPreset || 'bakery';
+  inputShopSetName.value = s.shopName || '';
+  inputShopSetBadge.value = s.badge !== undefined && s.badge !== null ? s.badge : 'メール管理';
+  inputShopSetSubtitle.value = s.subtitle || '';
+  inputShopSetNotice.value = s.notice || '';
+  updateShopSettingsPreview();
+  modalShopSettings.classList.remove('hidden');
+  if (window.lucide) lucide.createIcons();
+}
+
+[btnOpenShopSettings, btnMemoOpenShopSettings, btnHeroEditBanner].forEach(el => {
+  if (el) el.addEventListener('click', openShopSettingsModal);
+});
+if (btnCloseShopSettings) {
+  btnCloseShopSettings.addEventListener('click', () => modalShopSettings.classList.add('hidden'));
+}
+if (modalShopSettings) {
+  modalShopSettings.addEventListener('click', (e) => {
+    if (e.target === modalShopSettings) modalShopSettings.classList.add('hidden');
+  });
+}
+
+[inputShopSetName, inputShopSetBadge, inputShopSetSubtitle, inputShopSetNotice].forEach(inp => {
+  if (inp) inp.addEventListener('input', updateShopSettingsPreview);
+});
+
+document.querySelectorAll('.btn-banner-preset').forEach(btn => {
+  btn.addEventListener('click', () => {
+    draftBannerPreset = btn.getAttribute('data-preset') || 'bakery';
+    draftShopBanner = '';
+    updateShopSettingsPreview();
+  });
+});
+
+if (inputShopBannerFile) {
+  inputShopBannerFile.addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file || !file.type.startsWith('image/')) return;
+    try {
+      draftShopBanner = await resizeImageFile(file, 1200, 420, 0.78);
+      updateShopSettingsPreview();
+    } catch (err) {
+      showToast('ไม่สามารถอ่านรูปพื้นหลังได้', 'error');
+    }
+    e.target.value = '';
+  });
+}
+if (btnRemoveBannerImg) {
+  btnRemoveBannerImg.addEventListener('click', () => {
+    draftShopBanner = '';
+    updateShopSettingsPreview();
+  });
+}
+if (inputShopAvatarFile) {
+  inputShopAvatarFile.addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file || !file.type.startsWith('image/')) return;
+    try {
+      draftShopAvatar = await resizeImageFile(file, 256, 256, 0.85);
+      updateShopSettingsPreview();
+    } catch (err) {
+      showToast('ไม่สามารถอ่านรูปโปรไฟล์ได้', 'error');
+    }
+    e.target.value = '';
+  });
+}
+if (btnRemoveAvatarImg) {
+  btnRemoveAvatarImg.addEventListener('click', () => {
+    draftShopAvatar = '';
+    updateShopSettingsPreview();
+  });
+}
+
+if (shopSettingsForm) {
+  shopSettingsForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const shopName = inputShopSetName.value.trim();
+    if (!shopName) {
+      showToast('กรุณากรอกชื่อร้าน', 'error');
+      return;
+    }
+
+    btnSaveShopSettings.disabled = true;
+    try {
+      const res = await fetch('/api/shop/profile', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${AUTH_TOKEN}`
+        },
+        body: JSON.stringify({
+          shopName,
+          badge: inputShopSetBadge.value.trim(),
+          subtitle: inputShopSetSubtitle.value.trim(),
+          notice: inputShopSetNotice.value.trim(),
+          avatar: draftShopAvatar,
+          banner: draftShopBanner,
+          bannerPreset: draftBannerPreset
+        })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.error || 'บันทึกไม่สำเร็จ');
+
+      currentShop = {
+        ...(currentShop || {}),
+        shopName,
+        badge: inputShopSetBadge.value.trim(),
+        subtitle: inputShopSetSubtitle.value.trim(),
+        notice: inputShopSetNotice.value.trim(),
+        avatar: draftShopAvatar,
+        banner: data.needsBannerSql ? (currentShop && currentShop.banner ? currentShop.banner : '') : draftShopBanner,
+        bannerPreset: draftBannerPreset
+      };
+      applyShopBranding(currentShop);
+      modalShopSettings.classList.add('hidden');
+      showToast(data.message || 'บันทึกการแต่งหน้าร้านเรียบร้อยแล้ว', data.needsBannerSql ? 'info' : 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      btnSaveShopSettings.disabled = false;
+    }
+  });
 }
 
 </script>

@@ -144,6 +144,21 @@ function getShopByIdLocal(shopId) {
   return shops.find(s => s.id === shopId) || null;
 }
 
+function mapShopRow(data) {
+  return {
+    id: data.id,
+    shopName: data.shop_name,
+    email: data.email,
+    avatar: data.avatar || '',
+    subtitle: data.subtitle || '',
+    badge: data.badge !== undefined && data.badge !== null ? data.badge : 'メール管理',
+    notice: data.notice || '',
+    banner: data.banner || '',
+    bannerPreset: data.banner_preset || 'bakery',
+    createdAt: data.created_at
+  };
+}
+
 async function getShopById(shopId) {
   if (isSupabaseEnabled && supabase) {
     try {
@@ -153,13 +168,19 @@ async function getShopById(shopId) {
         .eq('id', shopId)
         .maybeSingle();
       if (!error && data) {
-        return {
-          id: data.id,
-          shopName: data.shop_name,
-          email: data.email,
-          avatar: data.avatar || '',
-          createdAt: data.created_at
-        };
+        const shop = mapShopRow(data);
+        // Fallback to light auth user_metadata if branding columns aren't migrated yet
+        if (!('subtitle' in data) || !('banner_preset' in data)) {
+          try {
+            const authRes = await supabase.auth.admin.getUserById(shopId);
+            const meta = (authRes.data && authRes.data.user && authRes.data.user.user_metadata) || {};
+            if (meta.subtitle !== undefined) shop.subtitle = meta.subtitle;
+            if (meta.badge !== undefined) shop.badge = meta.badge;
+            if (meta.notice !== undefined) shop.notice = meta.notice;
+            if (meta.banner_preset !== undefined) shop.bannerPreset = meta.banner_preset;
+          } catch (e) {}
+        }
+        return shop;
       }
     } catch (err) {
       console.warn('[Database] Supabase getShopById error:', err.message);
@@ -283,30 +304,81 @@ async function registerShopUser({ shopName, email, password, passwordHash, avata
   return newShop;
 }
 
-async function updateShopProfile(shopId, { avatar, shopName }) {
+async function updateShopProfile(shopId, { avatar, shopName, subtitle, badge, notice, banner, bannerPreset }) {
   let updatedShop = null;
+  let needsBannerSql = false;
 
   if (isSupabaseEnabled && supabase) {
     try {
-      const payload = {};
-      if (avatar !== undefined) payload.avatar = avatar;
-      if (shopName) payload.shop_name = shopName.trim();
+      const basePayload = {};
+      if (avatar !== undefined) basePayload.avatar = avatar;
+      if (shopName !== undefined && String(shopName).trim()) basePayload.shop_name = String(shopName).trim();
+
+      const fullPayload = { ...basePayload };
+      if (subtitle !== undefined) fullPayload.subtitle = String(subtitle).trim();
+      if (badge !== undefined) fullPayload.badge = String(badge).trim();
+      if (notice !== undefined) fullPayload.notice = String(notice).trim();
+      if (banner !== undefined) fullPayload.banner = banner;
+      if (bannerPreset !== undefined) fullPayload.banner_preset = String(bannerPreset).trim() || 'bakery';
 
       const { data, error } = await supabase
         .from('shops')
-        .update(payload)
+        .update(fullPayload)
         .eq('id', shopId)
         .select()
         .maybeSingle();
 
       if (!error && data) {
-        updatedShop = {
-          id: data.id,
-          shopName: data.shop_name,
-          email: data.email,
-          avatar: data.avatar || '',
-          createdAt: data.created_at
-        };
+        updatedShop = mapShopRow(data);
+      } else if (error) {
+        // Columns might not exist yet on an older Supabase schema — fallback gracefully!
+        const isMissingCol = error.code === 'PGRST204' || /column|schema cache/i.test(error.message || '');
+        if (isMissingCol) {
+          if (Object.keys(basePayload).length > 0) {
+            const retryRes = await supabase
+              .from('shops')
+              .update(basePayload)
+              .eq('id', shopId)
+              .select()
+              .maybeSingle();
+            if (!retryRes.error && retryRes.data) {
+              updatedShop = mapShopRow(retryRes.data);
+            }
+          }
+          // Persist lightweight branding text fields in auth user_metadata (no large base64!)
+          try {
+            const metaUpdate = {};
+            if (shopName !== undefined && String(shopName).trim()) metaUpdate.shop_name = String(shopName).trim();
+            if (subtitle !== undefined) metaUpdate.subtitle = String(subtitle).trim();
+            if (badge !== undefined) metaUpdate.badge = String(badge).trim();
+            if (notice !== undefined) metaUpdate.notice = String(notice).trim();
+            if (bannerPreset !== undefined) metaUpdate.banner_preset = String(bannerPreset).trim() || 'bakery';
+            if (Object.keys(metaUpdate).length > 0) {
+              const userRes = await supabase.auth.admin.getUserById(shopId);
+              const existingMeta = (userRes.data && userRes.data.user && userRes.data.user.user_metadata) || {};
+              await supabase.auth.admin.updateUserById(shopId, {
+                user_metadata: { ...existingMeta, ...metaUpdate }
+              });
+            }
+          } catch (metaErr) {
+            console.warn('[Database] metadata fallback error:', metaErr.message);
+          }
+
+          if (banner && String(banner).length > 0) {
+            needsBannerSql = true;
+          }
+          updatedShop = {
+            ...(updatedShop || { id: shopId }),
+            ...(shopName !== undefined && String(shopName).trim() ? { shopName: String(shopName).trim() } : {}),
+            ...(avatar !== undefined ? { avatar } : {}),
+            ...(subtitle !== undefined ? { subtitle: String(subtitle).trim() } : {}),
+            ...(badge !== undefined ? { badge: String(badge).trim() } : {}),
+            ...(notice !== undefined ? { notice: String(notice).trim() } : {}),
+            ...(bannerPreset !== undefined ? { bannerPreset: String(bannerPreset).trim() || 'bakery' } : {})
+          };
+        } else {
+          console.warn('[Database] Supabase updateShopProfile error:', error.message);
+        }
       }
     } catch (err) {
       console.warn('[Database] Supabase updateShopProfile error:', err.message);
@@ -318,12 +390,19 @@ async function updateShopProfile(shopId, { avatar, shopName }) {
   const shop = shops.find(s => s.id === shopId);
   if (shop) {
     if (avatar !== undefined) shop.avatar = avatar;
-    if (shopName) shop.shopName = shopName.trim();
+    if (shopName !== undefined && String(shopName).trim()) shop.shopName = String(shopName).trim();
+    if (subtitle !== undefined) shop.subtitle = String(subtitle).trim();
+    if (badge !== undefined) shop.badge = String(badge).trim();
+    if (notice !== undefined) shop.notice = String(notice).trim();
+    if (banner !== undefined) shop.banner = banner;
+    if (bannerPreset !== undefined) shop.bannerPreset = String(bannerPreset).trim() || 'bakery';
     writeJson(SHOPS_FILE, shops);
     if (!updatedShop) updatedShop = shop;
   }
 
-  return updatedShop || { id: shopId, avatar, shopName };
+  const result = updatedShop || { id: shopId, avatar, shopName, subtitle, badge, notice, banner, bannerPreset };
+  if (needsBannerSql) result.needsBannerSql = true;
+  return result;
 }
 
 // ====================================================================

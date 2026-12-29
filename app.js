@@ -426,15 +426,63 @@ async function checkAuth() {
   }
 }
 
+const BANNER_PRESETS = {
+  bakery: 'linear-gradient(125deg, #FFDEE9 0%, #FFE8CC 32%, #FFF8E7 56%, #E0F2FE 82%, #FFD9CE 100%)',
+  strawberry: 'linear-gradient(125deg, #FFE4EC 0%, #FFC8DD 48%, #FFF0F6 100%)',
+  matcha: 'linear-gradient(125deg, #DCFCE7 0%, #FEF9C3 52%, #FFFDF5 100%)',
+  lavender: 'linear-gradient(125deg, #EDE9FE 0%, #FCE7F3 52%, #E0F2FE 100%)'
+};
+
+const DEFAULT_SUBTITLE = 'คลังเมล Outlook / Hotmail และเปิดอ่านจดหมาย / ดึงรหัส OTP ผ่าน Gmail กลาง';
+const DEFAULT_NOTICE = 'คลิก “ดูเมล” เพื่อเปิดอ่านจดหมายทั้งหมดที่ Forward มา หรือกด “ดึง OTP” เพื่อคัดลอกรหัสและลิงก์ยืนยันทันที';
+
 function applyShopBranding(shop) {
-  if (shop && shop.shopName) {
-    headerShopName.textContent = shop.shopName;
-    heroShopName.textContent = shop.shopName;
+  if (!shop) return;
+  const shopName = shop.shopName || 'Bunnieschi Shop';
+  headerShopName.textContent = shopName;
+  heroShopName.textContent = shopName;
+
+  const badgeEl = document.getElementById('heroShopBadge');
+  if (badgeEl) {
+    const badgeText = shop.badge !== undefined && shop.badge !== null ? String(shop.badge).trim() : 'メール管理';
+    if (badgeText) {
+      badgeEl.textContent = badgeText;
+      badgeEl.classList.remove('hidden');
+    } else {
+      badgeEl.classList.add('hidden');
+    }
   }
+
+  const subtitleEl = document.getElementById('heroShopSubtitle');
+  if (subtitleEl) {
+    subtitleEl.textContent = (shop.subtitle && shop.subtitle.trim()) ? shop.subtitle.trim() : DEFAULT_SUBTITLE;
+  }
+
+  const noticeEl = document.getElementById('heroShopNotice');
+  if (noticeEl) {
+    noticeEl.textContent = (shop.notice && shop.notice.trim()) ? shop.notice.trim() : DEFAULT_NOTICE;
+  }
+
+  const heroBannerContainer = document.getElementById('heroBannerContainer');
+  const heroBannerImg = document.getElementById('heroBannerImg');
+  const presetCss = BANNER_PRESETS[shop.bannerPreset] || BANNER_PRESETS.bakery;
+  if (heroBannerContainer) {
+    heroBannerContainer.style.background = presetCss;
+  }
+  if (heroBannerImg) {
+    if (shop.banner) {
+      heroBannerImg.src = shop.banner;
+      heroBannerImg.classList.remove('hidden');
+    } else {
+      heroBannerImg.src = '';
+      heroBannerImg.classList.add('hidden');
+    }
+  }
+
   const heroShopAvatar = document.getElementById('heroShopAvatar');
   const heroDefaultIcon = document.getElementById('heroDefaultIcon');
   if (heroShopAvatar && heroDefaultIcon) {
-    if (shop && shop.avatar) {
+    if (shop.avatar) {
       heroShopAvatar.src = shop.avatar;
       heroShopAvatar.classList.remove('hidden');
       heroDefaultIcon.classList.add('hidden');
@@ -1190,13 +1238,15 @@ async function loadGmailStatusBadge() {
     if (data.success && data.settings) {
       const s = data.settings;
       if (s.catchAllEmail && s.hasCatchAllPassword) {
-        heroGmailBadgeBtn.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#F0FDF4] hover:bg-[#DCFCE7] text-[#166534] border border-[#BBF7D0] text-xs font-bold transition-all shadow-sm';
-        heroGmailStatus.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span><span>Gmail กลาง: <strong>${escapeHtml(s.catchAllEmail)}</strong></span>`;
-        if (heroGmailIcon) heroGmailIcon.classList.add('hidden');
+        heroGmailBadgeBtn.className = 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#F0FDF4] hover:bg-[#DCFCE7] text-[#166534] border border-[#BBF7D0] text-xs font-bold transition-all shadow-sm';
+        heroGmailStatus.innerHTML = `Gmail กลาง: <strong>${escapeHtml(s.catchAllEmail)}</strong>`;
+        const dotEl = document.getElementById('heroGmailDot');
+        if (dotEl) dotEl.className = 'w-2 h-2 rounded-full bg-emerald-500 inline-block';
       } else {
-        heroGmailBadgeBtn.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FFFBEB] hover:bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A] text-xs font-bold transition-all shadow-sm';
-        heroGmailStatus.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-500 inline-block"></span><span>ยังไม่ได้ตั้งค่า Gmail กลาง — คลิกเพื่อตั้งค่า</span>';
-        if (heroGmailIcon) heroGmailIcon.classList.add('hidden');
+        heroGmailBadgeBtn.className = 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FFFBEB] hover:bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A] text-xs font-bold transition-all shadow-sm';
+        heroGmailStatus.innerHTML = 'ยังไม่ได้ตั้งค่า Gmail กลาง — คลิกเพื่อตั้งค่า';
+        const dotEl = document.getElementById('heroGmailDot');
+        if (dotEl) dotEl.className = 'w-2 h-2 rounded-full bg-amber-500 inline-block';
       }
       if (window.lucide) lucide.createIcons();
     }
@@ -1647,4 +1697,228 @@ function renderInboxBody() {
     const wrappedHtml = `<!DOCTYPE html><html><head><meta charset="utf-8"><base target="_blank"><style>body{font-family:Prompt,Arial,sans-serif;font-size:13px;color:#333;padding:12px;margin:0;word-wrap:break-word;background:#fff;}img{max-width:100%;height:auto;}a{color:#D48386;}</style></head><body>${rawHtml}</body></html>`;
     inboxReadIframe.srcdoc = wrappedHtml;
   }
+}
+
+// ==========================================
+// SHOP SETTINGS MODAL (Banner / Avatar / Text)
+// ==========================================
+
+let draftShopAvatar = '';
+let draftShopBanner = '';
+let draftBannerPreset = 'bakery';
+
+const modalShopSettings = document.getElementById('modalShopSettings');
+const btnOpenShopSettings = document.getElementById('btnOpenShopSettings');
+const btnMemoOpenShopSettings = document.getElementById('btnMemoOpenShopSettings');
+const btnHeroEditBanner = document.getElementById('btnHeroEditBanner');
+const btnCloseShopSettings = document.getElementById('btnCloseShopSettings');
+const shopSettingsForm = document.getElementById('shopSettingsForm');
+const inputShopSetName = document.getElementById('inputShopSetName');
+const inputShopSetBadge = document.getElementById('inputShopSetBadge');
+const inputShopSetSubtitle = document.getElementById('inputShopSetSubtitle');
+const inputShopSetNotice = document.getElementById('inputShopSetNotice');
+const inputShopBannerFile = document.getElementById('inputShopBannerFile');
+const btnRemoveBannerImg = document.getElementById('btnRemoveBannerImg');
+const inputShopAvatarFile = document.getElementById('inputShopAvatarFile');
+const btnRemoveAvatarImg = document.getElementById('btnRemoveAvatarImg');
+const shopSetBannerPreview = document.getElementById('shopSetBannerPreview');
+const shopSetBannerPreviewImg = document.getElementById('shopSetBannerPreviewImg');
+const shopSetAvatarPreviewImg = document.getElementById('shopSetAvatarPreviewImg');
+const shopSetAvatarFallback = document.getElementById('shopSetAvatarFallback');
+const shopSetNamePreview = document.getElementById('shopSetNamePreview');
+const shopSetBadgePreview = document.getElementById('shopSetBadgePreview');
+const shopSetSubtitlePreview = document.getElementById('shopSetSubtitlePreview');
+const btnSaveShopSettings = document.getElementById('btnSaveShopSettings');
+
+function resizeImageFile(file, maxWidth, maxHeight, quality = 0.8) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        let w = img.width;
+        let h = img.height;
+        if (w > maxWidth) { h = Math.round((h * maxWidth) / w); w = maxWidth; }
+        if (h > maxHeight) { w = Math.round((w * maxHeight) / h); h = maxHeight; }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = reject;
+      img.src = ev.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+function updateShopSettingsPreview() {
+  if (shopSetBannerPreview) {
+    shopSetBannerPreview.style.background = BANNER_PRESETS[draftBannerPreset] || BANNER_PRESETS.bakery;
+  }
+  if (shopSetBannerPreviewImg) {
+    if (draftShopBanner) {
+      shopSetBannerPreviewImg.src = draftShopBanner;
+      shopSetBannerPreviewImg.classList.remove('hidden');
+    } else {
+      shopSetBannerPreviewImg.src = '';
+      shopSetBannerPreviewImg.classList.add('hidden');
+    }
+  }
+  if (shopSetAvatarPreviewImg && shopSetAvatarFallback) {
+    if (draftShopAvatar) {
+      shopSetAvatarPreviewImg.src = draftShopAvatar;
+      shopSetAvatarPreviewImg.classList.remove('hidden');
+      shopSetAvatarFallback.classList.add('hidden');
+    } else {
+      shopSetAvatarPreviewImg.src = '';
+      shopSetAvatarPreviewImg.classList.add('hidden');
+      shopSetAvatarFallback.classList.remove('hidden');
+    }
+  }
+  if (shopSetNamePreview) shopSetNamePreview.textContent = inputShopSetName.value.trim() || 'Bunnieschi Shop';
+  if (shopSetBadgePreview) {
+    const b = inputShopSetBadge.value.trim();
+    shopSetBadgePreview.textContent = b;
+    shopSetBadgePreview.classList.toggle('hidden', !b);
+  }
+  if (shopSetSubtitlePreview) shopSetSubtitlePreview.textContent = inputShopSetSubtitle.value.trim() || DEFAULT_SUBTITLE;
+
+  document.querySelectorAll('.btn-banner-preset').forEach(btn => {
+    const active = !draftShopBanner && btn.getAttribute('data-preset') === draftBannerPreset;
+    btn.className = active
+      ? 'btn-banner-preset h-10 rounded-xl border-2 border-[#FFB4A2] ring-2 ring-[#FFB4A2]/40'
+      : 'btn-banner-preset h-10 rounded-xl border border-[#E8DCCF] opacity-85 hover:opacity-100';
+  });
+}
+
+function openShopSettingsModal() {
+  if (!modalShopSettings) return;
+  const s = currentShop || {};
+  draftShopAvatar = s.avatar || '';
+  draftShopBanner = s.banner || '';
+  draftBannerPreset = s.bannerPreset || 'bakery';
+  inputShopSetName.value = s.shopName || '';
+  inputShopSetBadge.value = s.badge !== undefined && s.badge !== null ? s.badge : 'メール管理';
+  inputShopSetSubtitle.value = s.subtitle || '';
+  inputShopSetNotice.value = s.notice || '';
+  updateShopSettingsPreview();
+  modalShopSettings.classList.remove('hidden');
+  if (window.lucide) lucide.createIcons();
+}
+
+[btnOpenShopSettings, btnMemoOpenShopSettings, btnHeroEditBanner].forEach(el => {
+  if (el) el.addEventListener('click', openShopSettingsModal);
+});
+if (btnCloseShopSettings) {
+  btnCloseShopSettings.addEventListener('click', () => modalShopSettings.classList.add('hidden'));
+}
+if (modalShopSettings) {
+  modalShopSettings.addEventListener('click', (e) => {
+    if (e.target === modalShopSettings) modalShopSettings.classList.add('hidden');
+  });
+}
+
+[inputShopSetName, inputShopSetBadge, inputShopSetSubtitle, inputShopSetNotice].forEach(inp => {
+  if (inp) inp.addEventListener('input', updateShopSettingsPreview);
+});
+
+document.querySelectorAll('.btn-banner-preset').forEach(btn => {
+  btn.addEventListener('click', () => {
+    draftBannerPreset = btn.getAttribute('data-preset') || 'bakery';
+    draftShopBanner = '';
+    updateShopSettingsPreview();
+  });
+});
+
+if (inputShopBannerFile) {
+  inputShopBannerFile.addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file || !file.type.startsWith('image/')) return;
+    try {
+      draftShopBanner = await resizeImageFile(file, 1200, 420, 0.78);
+      updateShopSettingsPreview();
+    } catch (err) {
+      showToast('ไม่สามารถอ่านรูปพื้นหลังได้', 'error');
+    }
+    e.target.value = '';
+  });
+}
+if (btnRemoveBannerImg) {
+  btnRemoveBannerImg.addEventListener('click', () => {
+    draftShopBanner = '';
+    updateShopSettingsPreview();
+  });
+}
+if (inputShopAvatarFile) {
+  inputShopAvatarFile.addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file || !file.type.startsWith('image/')) return;
+    try {
+      draftShopAvatar = await resizeImageFile(file, 256, 256, 0.85);
+      updateShopSettingsPreview();
+    } catch (err) {
+      showToast('ไม่สามารถอ่านรูปโปรไฟล์ได้', 'error');
+    }
+    e.target.value = '';
+  });
+}
+if (btnRemoveAvatarImg) {
+  btnRemoveAvatarImg.addEventListener('click', () => {
+    draftShopAvatar = '';
+    updateShopSettingsPreview();
+  });
+}
+
+if (shopSettingsForm) {
+  shopSettingsForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const shopName = inputShopSetName.value.trim();
+    if (!shopName) {
+      showToast('กรุณากรอกชื่อร้าน', 'error');
+      return;
+    }
+
+    btnSaveShopSettings.disabled = true;
+    try {
+      const res = await fetch('/api/shop/profile', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${AUTH_TOKEN}`
+        },
+        body: JSON.stringify({
+          shopName,
+          badge: inputShopSetBadge.value.trim(),
+          subtitle: inputShopSetSubtitle.value.trim(),
+          notice: inputShopSetNotice.value.trim(),
+          avatar: draftShopAvatar,
+          banner: draftShopBanner,
+          bannerPreset: draftBannerPreset
+        })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.error || 'บันทึกไม่สำเร็จ');
+
+      currentShop = {
+        ...(currentShop || {}),
+        shopName,
+        badge: inputShopSetBadge.value.trim(),
+        subtitle: inputShopSetSubtitle.value.trim(),
+        notice: inputShopSetNotice.value.trim(),
+        avatar: draftShopAvatar,
+        banner: data.needsBannerSql ? (currentShop && currentShop.banner ? currentShop.banner : '') : draftShopBanner,
+        bannerPreset: draftBannerPreset
+      };
+      applyShopBranding(currentShop);
+      modalShopSettings.classList.add('hidden');
+      showToast(data.message || 'บันทึกการแต่งหน้าร้านเรียบร้อยแล้ว', data.needsBannerSql ? 'info' : 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      btnSaveShopSettings.disabled = false;
+    }
+  });
 }

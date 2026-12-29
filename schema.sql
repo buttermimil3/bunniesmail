@@ -16,11 +16,26 @@ CREATE TABLE IF NOT EXISTS public.shops (
     created_at TIMESTAMPTZ DEFAULT timezone('utc'::text, now()) NOT NULL
 );
 
--- เพิ่มคอลัมน์ avatar หากมีตารางเดิมอยู่แล้ว
+-- เพิ่มคอลัมน์ตกแต่งหน้าร้านหากมีตารางเดิมอยู่แล้ว
 DO $$
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='shops' AND column_name='avatar') THEN
         ALTER TABLE public.shops ADD COLUMN avatar TEXT DEFAULT '';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='shops' AND column_name='subtitle') THEN
+        ALTER TABLE public.shops ADD COLUMN subtitle TEXT DEFAULT '';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='shops' AND column_name='badge') THEN
+        ALTER TABLE public.shops ADD COLUMN badge TEXT DEFAULT '';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='shops' AND column_name='notice') THEN
+        ALTER TABLE public.shops ADD COLUMN notice TEXT DEFAULT '';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='shops' AND column_name='banner') THEN
+        ALTER TABLE public.shops ADD COLUMN banner TEXT DEFAULT '';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='shops' AND column_name='banner_preset') THEN
+        ALTER TABLE public.shops ADD COLUMN banner_preset TEXT DEFAULT 'bakery';
     END IF;
 END $$;
 
