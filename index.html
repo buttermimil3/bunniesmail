@@ -922,6 +922,99 @@
     </div>
   </div>
 
+  <!-- Modal: เปิดดูกล่องจดหมายของบัญชี Outlook / Hotmail (ที่ Forward เข้า Gmail กลาง) -->
+  <div id="modalAccountInbox" class="fixed inset-0 bg-[#4A3525]/55 backdrop-blur-sm z-50 hidden flex items-center justify-center p-2 sm:p-4">
+    <div class="bg-white border-2 border-[#EADBC8] rounded-3xl max-w-5xl w-full h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+      <!-- Header -->
+      <div class="px-4 sm:px-6 py-3.5 bg-[#F8F3EC] border-b-2 border-[#EADBC8] flex items-center justify-between gap-3 shrink-0">
+        <div class="min-w-0">
+          <h3 class="font-bold text-sm sm:text-base text-[#4A3525] flex items-center gap-2 truncate">
+            <i data-lucide="inbox" class="w-4 h-4 text-[#D88390] shrink-0"></i>
+            <span class="truncate">กล่องจดหมายของ <span id="inboxAccountTitle" class="font-mono text-[#7B4B27]">...</span></span>
+          </h3>
+          <p class="text-[11px] text-[#8C7A6B]" id="inboxCountTag">กำลังโหลดรายการจดหมายที่ Forward มาจาก Gmail กลาง...</p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" id="btnRefreshInbox" class="px-3 py-1.5 bg-white hover:bg-[#FFF9DB] border border-[#EADBC8] text-[#7B4B27] rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all">
+            <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">รีเฟรช</span>
+          </button>
+          <button type="button" id="btnCloseAccountInbox" class="p-1.5 text-[#8C7A6B] hover:text-[#4A3525] rounded-lg">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Loading -->
+      <div id="inboxLoading" class="flex-1 flex flex-col items-center justify-center gap-2 text-[#7B4B27] p-8">
+        <i data-lucide="loader-2" class="w-8 h-8 animate-spin"></i>
+        <span class="text-xs font-semibold">กำลังค้นหาจดหมายทั้งหมดที่ Forward มาจาก Outlook / Hotmail...</span>
+      </div>
+
+      <!-- Empty / Setup Error -->
+      <div id="inboxEmpty" class="hidden flex-1 flex flex-col items-center justify-center gap-3 text-center p-8 text-[#8C7A6B]">
+        <i data-lucide="mail-open" class="w-10 h-10 text-[#D88390]"></i>
+        <p id="inboxEmptyMessage" class="text-xs sm:text-sm font-semibold text-[#583116] max-w-md">ยังไม่พบจดหมายของเมลนี้</p>
+        <button type="button" id="btnInboxOpenGmailSettings" class="hidden px-4 py-2 rounded-xl btn-cute-primary text-xs font-bold flex items-center gap-1.5">
+          <i data-lucide="mail-plus" class="w-4 h-4"></i>
+          <span>ตั้งค่า Gmail กลางเลย</span>
+        </button>
+      </div>
+
+      <!-- Main Split View -->
+      <div id="inboxContent" class="hidden flex-1 grid grid-cols-1 md:grid-cols-12 min-h-0 overflow-hidden">
+        <!-- Left: Email List -->
+        <div class="md:col-span-4 border-b-2 md:border-b-0 md:border-r-2 border-[#EADBC8] bg-[#FAF6F0]/60 overflow-y-auto max-h-48 md:max-h-full" id="inboxListContainer">
+        </div>
+
+        <!-- Right: Email Reader -->
+        <div class="md:col-span-8 flex flex-col min-h-0 overflow-hidden bg-white">
+          <div class="px-4 py-3 border-b border-[#EADBC8] space-y-2 shrink-0">
+            <div class="flex items-start justify-between gap-2">
+              <h4 id="inboxReadSubject" class="font-bold text-sm text-[#4A3525] leading-snug break-words">-</h4>
+              <div class="flex items-center gap-1 shrink-0 bg-[#FAF6F0] border border-[#EADBC8] rounded-xl p-0.5 text-[10px]">
+                <button type="button" id="btnInboxViewHtml" class="px-2 py-1 rounded-lg bg-[#7B4B27] text-white font-bold">HTML</button>
+                <button type="button" id="btnInboxViewText" class="px-2 py-1 rounded-lg text-[#7B4B27] font-semibold">ข้อความ</button>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-[11px] text-[#8C7A6B]">
+              <span>จาก: <strong id="inboxReadFrom" class="text-[#583116] font-mono">-</strong></span>
+              <span id="inboxReadDate" class="text-[#D88390] font-mono">-</span>
+              <span id="inboxReadFolder" class="px-1.5 py-0.5 rounded bg-[#FAF6F0] border border-[#EADBC8] text-[10px] font-bold text-[#7B4B27]">INBOX</span>
+            </div>
+
+            <!-- OTP Banner (if found in selected email) -->
+            <div id="inboxReadOtpBox" class="hidden flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#FFF9DB] border-2 border-[#F9D776]">
+              <div class="flex items-center gap-2 text-xs">
+                <span class="text-[#8C7A6B] font-semibold">OTP:</span>
+                <span id="inboxReadOtpCode" class="font-mono font-black text-lg text-[#7B4B27] tracking-wider select-all">------</span>
+              </div>
+              <button type="button" id="btnInboxCopyOtp" class="px-3 py-1 rounded-lg btn-cute-pink text-xs font-bold flex items-center gap-1">
+                <i data-lucide="copy" class="w-3 h-3"></i>
+                <span>คัดลอก</span>
+              </button>
+            </div>
+
+            <!-- Links Banner (if found in selected email) -->
+            <div id="inboxReadLinksBox" class="hidden space-y-1.5 p-2.5 rounded-xl bg-[#FDE8EC]/60 border border-[#F4ACB7]">
+              <div class="text-[11px] font-bold text-[#7B4B27] flex items-center gap-1">
+                <i data-lucide="external-link" class="w-3.5 h-3.5 text-[#D88390]"></i>
+                <span>ลิงก์ยืนยันที่พบในเมลนี้:</span>
+              </div>
+              <div id="inboxReadLinksList" class="flex flex-col gap-1.5"></div>
+            </div>
+          </div>
+
+          <!-- Body Area -->
+          <div class="flex-1 min-h-0 overflow-auto bg-white relative">
+            <iframe id="inboxReadIframe" sandbox="allow-popups allow-popups-to-escape-sandbox" class="w-full h-full border-0 bg-white"></iframe>
+            <pre id="inboxReadTextPre" class="hidden p-4 text-xs text-[#4A3525] whitespace-pre-wrap break-words font-sans leading-relaxed"></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
   <script>
@@ -1782,7 +1875,11 @@ function renderAccountsTable() {
       <!-- Actions -->
       <td class="py-3 px-4 text-right">
         <div class="flex items-center justify-end gap-1.5">
-          <button type="button" class="btn-fetch-otp px-3 py-1.5 bg-[#7B4B27] hover:bg-[#583116] text-white rounded-xl font-bold text-xs shadow-sm transition-all flex items-center gap-1.5">
+          <button type="button" class="btn-view-inbox px-2.5 py-1.5 bg-[#FFF9DB] hover:bg-[#FEE440]/70 text-[#7B4B27] border border-[#F9D776] rounded-xl font-bold text-xs shadow-sm transition-all flex items-center gap-1 whitespace-nowrap" title="เปิดดูจดหมายที่ Forward มาจากเมลนี้">
+            <i data-lucide="inbox" class="w-3.5 h-3.5"></i>
+            <span>ดูเมล</span>
+          </button>
+          <button type="button" class="btn-fetch-otp px-3 py-1.5 bg-[#7B4B27] hover:bg-[#583116] text-white rounded-xl font-bold text-xs shadow-sm transition-all flex items-center gap-1.5 whitespace-nowrap">
             <i data-lucide="mail-search" class="w-3.5 h-3.5"></i>
             <span>ดึง OTP</span>
           </button>
@@ -1820,6 +1917,10 @@ function renderAccountsTable() {
         copyToClipboard(acc.lastOtp.code, `คัดลอกรหัส OTP "${acc.lastOtp.code}" แล้ว`);
       });
     }
+
+    tr.querySelector('.btn-view-inbox').addEventListener('click', () => {
+      openAccountInboxModal(acc);
+    });
 
     tr.querySelector('.btn-fetch-otp').addEventListener('click', () => {
       openTargetedOtpModal(acc);
@@ -2318,6 +2419,258 @@ function formatThaiDateTime(dateInput) {
   const date = new Date(dateInput);
   if (isNaN(date.getTime())) return String(dateInput);
   return `${date.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })} เวลา ${date.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })} น.`;
+}
+
+// ==========================================
+// ACCOUNT INBOX VIEWER (Forwarded Emails)
+// ==========================================
+
+let activeInboxAccountId = null;
+let activeInboxEmails = [];
+let activeInboxSelectedIdx = 0;
+let activeInboxViewMode = 'html';
+
+const modalAccountInbox = document.getElementById('modalAccountInbox');
+const btnCloseAccountInbox = document.getElementById('btnCloseAccountInbox');
+const btnRefreshInbox = document.getElementById('btnRefreshInbox');
+const btnInboxOpenGmailSettings = document.getElementById('btnInboxOpenGmailSettings');
+const inboxAccountTitle = document.getElementById('inboxAccountTitle');
+const inboxCountTag = document.getElementById('inboxCountTag');
+const inboxLoading = document.getElementById('inboxLoading');
+const inboxEmpty = document.getElementById('inboxEmpty');
+const inboxEmptyMessage = document.getElementById('inboxEmptyMessage');
+const inboxContent = document.getElementById('inboxContent');
+const inboxListContainer = document.getElementById('inboxListContainer');
+const inboxReadSubject = document.getElementById('inboxReadSubject');
+const inboxReadFrom = document.getElementById('inboxReadFrom');
+const inboxReadDate = document.getElementById('inboxReadDate');
+const inboxReadFolder = document.getElementById('inboxReadFolder');
+const inboxReadOtpBox = document.getElementById('inboxReadOtpBox');
+const inboxReadOtpCode = document.getElementById('inboxReadOtpCode');
+const btnInboxCopyOtp = document.getElementById('btnInboxCopyOtp');
+const inboxReadLinksBox = document.getElementById('inboxReadLinksBox');
+const inboxReadLinksList = document.getElementById('inboxReadLinksList');
+const inboxReadIframe = document.getElementById('inboxReadIframe');
+const inboxReadTextPre = document.getElementById('inboxReadTextPre');
+const btnInboxViewHtml = document.getElementById('btnInboxViewHtml');
+const btnInboxViewText = document.getElementById('btnInboxViewText');
+
+if (btnCloseAccountInbox) {
+  btnCloseAccountInbox.addEventListener('click', () => {
+    modalAccountInbox.classList.add('hidden');
+    activeInboxAccountId = null;
+  });
+}
+if (modalAccountInbox) {
+  modalAccountInbox.addEventListener('click', (e) => {
+    if (e.target === modalAccountInbox) {
+      modalAccountInbox.classList.add('hidden');
+      activeInboxAccountId = null;
+    }
+  });
+}
+if (btnRefreshInbox) {
+  btnRefreshInbox.addEventListener('click', () => {
+    if (activeInboxAccountId) fetchAccountInbox(activeInboxAccountId);
+  });
+}
+if (btnInboxOpenGmailSettings) {
+  btnInboxOpenGmailSettings.addEventListener('click', () => {
+    modalAccountInbox.classList.add('hidden');
+    openDomainSettingsModal();
+  });
+}
+if (btnInboxCopyOtp) {
+  btnInboxCopyOtp.addEventListener('click', () => {
+    copyToClipboard(inboxReadOtpCode.textContent.trim(), 'คัดลอกรหัส OTP เรียบร้อย');
+  });
+}
+if (btnInboxViewHtml && btnInboxViewText) {
+  btnInboxViewHtml.addEventListener('click', () => {
+    activeInboxViewMode = 'html';
+    btnInboxViewHtml.className = 'px-2 py-1 rounded-lg bg-[#7B4B27] text-white font-bold';
+    btnInboxViewText.className = 'px-2 py-1 rounded-lg text-[#7B4B27] font-semibold';
+    renderInboxBody();
+  });
+  btnInboxViewText.addEventListener('click', () => {
+    activeInboxViewMode = 'text';
+    btnInboxViewText.className = 'px-2 py-1 rounded-lg bg-[#7B4B27] text-white font-bold';
+    btnInboxViewHtml.className = 'px-2 py-1 rounded-lg text-[#7B4B27] font-semibold';
+    renderInboxBody();
+  });
+}
+
+function openAccountInboxModal(account) {
+  activeInboxAccountId = account.id;
+  activeInboxEmails = [];
+  activeInboxSelectedIdx = 0;
+  inboxAccountTitle.textContent = account.email;
+  inboxCountTag.textContent = 'กำลังดึงรายการจดหมายจาก Gmail กลาง...';
+  modalAccountInbox.classList.remove('hidden');
+  if (window.lucide) lucide.createIcons();
+  fetchAccountInbox(account.id);
+}
+
+async function fetchAccountInbox(accountId) {
+  inboxLoading.classList.remove('hidden');
+  inboxEmpty.classList.add('hidden');
+  inboxContent.classList.add('hidden');
+  btnInboxOpenGmailSettings.classList.add('hidden');
+  btnRefreshInbox.disabled = true;
+
+  try {
+    const res = await fetch(`/api/accounts/${accountId}/inbox`, {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${AUTH_TOKEN}` }
+    });
+    const data = await res.json();
+    inboxLoading.classList.add('hidden');
+
+    if (!res.ok || !data.success) {
+      throw new Error(data.error || 'ไม่สามารถเปิดกล่องจดหมายได้');
+    }
+
+    activeInboxEmails = Array.isArray(data.emails) ? data.emails : [];
+    if (activeInboxEmails.length === 0) {
+      inboxCountTag.textContent = 'พบ 0 ฉบับ';
+      inboxEmptyMessage.textContent = data.message || 'ยังไม่พบจดหมายที่ Forward มาจากบัญชีนี้';
+      if (data.needsSetup) {
+        btnInboxOpenGmailSettings.classList.remove('hidden');
+      }
+      inboxEmpty.classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+      return;
+    }
+
+    inboxCountTag.textContent = `พบ ${activeInboxEmails.length} ฉบับล่าสุด (รวม INBOX และ Spam)`;
+    activeInboxSelectedIdx = 0;
+    renderInboxList();
+    selectInboxEmail(0);
+    inboxContent.classList.remove('hidden');
+    if (window.lucide) lucide.createIcons();
+
+    // Sync latest OTP badge in main table
+    const latest = activeInboxEmails[0];
+    if (latest && (latest.otp || (latest.links && latest.links.length > 0))) {
+      const idx = currentAccounts.findIndex(a => a.id === accountId);
+      if (idx !== -1) {
+        currentAccounts[idx].lastOtp = {
+          code: latest.otp || '',
+          links: latest.links || [],
+          subject: latest.subject
+        };
+        renderAccountsTable();
+      }
+    }
+  } catch (err) {
+    inboxLoading.classList.add('hidden');
+    inboxCountTag.textContent = 'เกิดข้อผิดพลาด';
+    inboxEmptyMessage.textContent = err.message;
+    inboxEmpty.classList.remove('hidden');
+    showToast(err.message, 'error');
+  } finally {
+    btnRefreshInbox.disabled = false;
+  }
+}
+
+function renderInboxList() {
+  inboxListContainer.innerHTML = '';
+  activeInboxEmails.forEach((mail, idx) => {
+    const isSelected = idx === activeInboxSelectedIdx;
+    const isSpam = /spam|junk|ขยะ/i.test(mail.folder || '');
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `w-full text-left p-3 border-b border-[#EADBC8] transition-colors space-y-1 ${
+      isSelected ? 'bg-[#FFF9DB] border-l-4 border-l-[#7B4B27]' : 'bg-white hover:bg-[#FAF6F0]'
+    }`;
+
+    const badges = [];
+    if (isSpam) badges.push(`<span class="px-1.5 py-0.5 rounded bg-rose-50 border border-rose-200 text-rose-700 text-[9px] font-bold">Spam</span>`);
+    if (mail.otp) badges.push(`<span class="px-1.5 py-0.5 rounded bg-[#FFF9DB] border border-[#F9D776] text-[#7B4B27] font-mono text-[9px] font-bold">OTP: ${escapeHtml(mail.otp)}</span>`);
+    else if (Array.isArray(mail.links) && mail.links.length > 0) badges.push(`<span class="px-1.5 py-0.5 rounded bg-[#FDE8EC] border border-[#F4ACB7] text-[#D88390] text-[9px] font-bold">มีลิงก์</span>`);
+
+    btn.innerHTML = `
+      <div class="flex items-start justify-between gap-2">
+        <span class="font-bold text-xs text-[#4A3525] line-clamp-2 leading-snug">${escapeHtml(mail.subject || '(ไม่มีหัวข้อ)')}</span>
+      </div>
+      <div class="text-[10px] text-[#8C7A6B] truncate font-mono">${escapeHtml(mail.from || '')}</div>
+      <div class="flex flex-wrap items-center justify-between gap-1 pt-0.5">
+        <span class="text-[10px] text-[#D88390]">${formatThaiDateTime(mail.date)}</span>
+        <div class="flex flex-wrap gap-1">${badges.join('')}</div>
+      </div>
+    `;
+    btn.addEventListener('click', () => selectInboxEmail(idx));
+    inboxListContainer.appendChild(btn);
+  });
+}
+
+function selectInboxEmail(idx) {
+  const mail = activeInboxEmails[idx];
+  if (!mail) return;
+  activeInboxSelectedIdx = idx;
+  renderInboxList();
+
+  inboxReadSubject.textContent = mail.subject || '(ไม่มีหัวข้อ)';
+  inboxReadFrom.textContent = mail.from || '(ไม่ทราบผู้ส่ง)';
+  inboxReadDate.textContent = formatThaiDateTime(mail.date);
+  inboxReadFolder.textContent = /spam|junk|ขยะ/i.test(mail.folder || '') ? 'Spam' : (mail.folder || 'INBOX');
+
+  if (mail.otp) {
+    inboxReadOtpCode.textContent = mail.otp;
+    inboxReadOtpBox.classList.remove('hidden');
+  } else {
+    inboxReadOtpBox.classList.add('hidden');
+  }
+
+  if (Array.isArray(mail.links) && mail.links.length > 0) {
+    inboxReadLinksList.innerHTML = '';
+    mail.links.forEach(lk => {
+      const row = document.createElement('div');
+      row.className = 'flex items-center justify-between gap-2 p-2 bg-white rounded-lg border border-[#EADBC8]';
+      row.innerHTML = `
+        <div class="min-w-0 flex-1">
+          <span class="block text-[11px] font-bold text-[#7B4B27] truncate">${escapeHtml(lk.label)}</span>
+          <span class="block text-[10px] text-[#8C7A6B] font-mono truncate">${escapeHtml(lk.url)}</span>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <a href="${escapeHtml(lk.url)}" target="_blank" rel="noopener noreferrer"
+            class="px-2.5 py-1 bg-[#D88390] hover:bg-[#c66f7c] text-white rounded-lg text-[10px] font-bold">
+            เปิดลิงก์
+          </a>
+          <button type="button" class="btn-inbox-copy-link px-2 py-1 bg-[#FAF6F0] hover:bg-[#F3ECE2] border border-[#EADBC8] text-[#7B4B27] rounded-lg text-[10px] font-semibold" data-url="${escapeHtml(lk.url)}">
+            คัดลอก
+          </button>
+        </div>
+      `;
+      row.querySelector('.btn-inbox-copy-link').addEventListener('click', (e) => {
+        copyToClipboard(e.currentTarget.getAttribute('data-url'), 'คัดลอกลิงก์เรียบร้อย');
+      });
+      inboxReadLinksList.appendChild(row);
+    });
+    inboxReadLinksBox.classList.remove('hidden');
+  } else {
+    inboxReadLinksBox.classList.add('hidden');
+  }
+
+  renderInboxBody();
+  if (window.lucide) lucide.createIcons();
+}
+
+function renderInboxBody() {
+  const mail = activeInboxEmails[activeInboxSelectedIdx];
+  if (!mail) return;
+
+  if (activeInboxViewMode === 'text') {
+    inboxReadIframe.classList.add('hidden');
+    inboxReadTextPre.classList.remove('hidden');
+    inboxReadTextPre.textContent = mail.bodyText || '(ไม่มีข้อความล้วน)';
+  } else {
+    inboxReadTextPre.classList.add('hidden');
+    inboxReadIframe.classList.remove('hidden');
+    const rawHtml = mail.bodyHtml || `<pre style="white-space:pre-wrap;font-family:sans-serif;">${escapeHtml(mail.bodyText || '')}</pre>`;
+    const wrappedHtml = `<!DOCTYPE html><html><head><meta charset="utf-8"><base target="_blank"><style>body{font-family:Prompt,Arial,sans-serif;font-size:13px;color:#333;padding:12px;margin:0;word-wrap:break-word;background:#fff;}img{max-width:100%;height:auto;}a{color:#c66f7c;}</style></head><body>${rawHtml}</body></html>`;
+    inboxReadIframe.srcdoc = wrappedHtml;
+  }
 }
 
 </script>

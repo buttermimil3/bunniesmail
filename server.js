@@ -13,8 +13,83 @@ const db = require('./db');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Token-based sessions: token -> { shopId, email, shopName }
+// Persistent stateless session tokens (survives Vercel serverless cold starts)
+const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+const SESSION_SECRET = process.env.SESSION_SECRET
+  || (process.env.SUPABASE_SERVICE_ROLE_KEY
+    ? crypto.createHash('sha256').update(`${process.env.SUPABASE_SERVICE_ROLE_KEY}:bunnieschi-session-v1`).digest('hex')
+    : crypto.randomBytes(32).toString('hex'));
+
+// Optional in-memory cache (fast path on warm instances)
 const activeSessions = new Map();
+
+function base64UrlEncode(str) {
+  return Buffer.from(str, 'utf8').toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+function base64UrlDecode(str) {
+  const normalized = str.replace(/-/g, '+').replace(/_/g, '/');
+  const pad = normalized.length % 4 ? '='.repeat(4 - (normalized.length % 4)) : '';
+  return Buffer.from(normalized + pad, 'base64').toString('utf8');
+}
+
+function createSessionToken(shopInfo) {
+  const payload = {
+    shopId: shopInfo.shopId || shopInfo.id,
+    email: shopInfo.email,
+    shopName: shopInfo.shopName,
+    exp: Date.now() + SESSION_TTL_MS
+  };
+  const encoded = base64UrlEncode(JSON.stringify(payload));
+  const sig = crypto.createHmac('sha256', SESSION_SECRET).update(encoded).digest('base64')
+    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+  const token = `bunnies.${encoded}.${sig}`;
+
+  activeSessions.set(token, {
+    shopId: payload.shopId,
+    email: payload.email,
+    shopName: payload.shopName,
+    avatar: shopInfo.avatar || ''
+  });
+
+  return token;
+}
+
+function verifySessionToken(token) {
+  if (!token || typeof token !== 'string') return null;
+
+  const cached = activeSessions.get(token);
+  if (cached) return cached;
+
+  const parts = token.split('.');
+  if (parts.length !== 3 || parts[0] !== 'bunnies') return null;
+
+  const encoded = parts[1];
+  const incomingSig = parts[2];
+  const expectedSig = crypto.createHmac('sha256', SESSION_SECRET).update(encoded).digest('base64')
+    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+
+  const a = Buffer.from(incomingSig);
+  const b = Buffer.from(expectedSig);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+
+  try {
+    const payload = JSON.parse(base64UrlDecode(encoded));
+    if (!payload || !payload.shopId || !payload.exp || Date.now() > payload.exp) {
+      return null;
+    }
+    const session = {
+      shopId: payload.shopId,
+      email: payload.email || '',
+      shopName: payload.shopName || '',
+      avatar: ''
+    };
+    activeSessions.set(token, session);
+    return session;
+  } catch (e) {
+    return null;
+  }
+}
 
 function hashPassword(password) {
   return crypto.createHash('sha256').update(password).digest('hex');
@@ -105,7 +180,7 @@ function requireAuth(req, res, next) {
   }
 
   const token = authHeader.split(' ')[1];
-  const session = activeSessions.get(token);
+  const session = verifySessionToken(token);
   if (!session) {
     return res.status(401).json({ success: false, error: 'Session หมดอายุ กรุณาเข้าสู่ระบบใหม่' });
   }
@@ -174,9 +249,8 @@ app.post(['/api/auth/register', '/auth/register'], async (req, res) => {
       avatar: avatar || ''
     });
 
-    // Auto login
-    const token = crypto.randomBytes(32).toString('hex');
-    activeSessions.set(token, {
+    // Auto login (30-day signed session token)
+    const token = createSessionToken({
       shopId: newShop.id,
       email: newShop.email,
       shopName: newShop.shopName,
@@ -237,8 +311,7 @@ app.post(['/api/auth/login', '/auth/login'], async (req, res) => {
               avatar: (shopRecord && shopRecord.avatar) || meta.avatar || ''
             };
 
-            const token = (authData.session && authData.session.access_token) || crypto.randomBytes(32).toString('hex');
-            activeSessions.set(token, {
+            const token = createSessionToken({
               shopId: shopInfo.id,
               email: shopInfo.email,
               shopName: shopInfo.shopName,
@@ -265,12 +338,11 @@ app.post(['/api/auth/login', '/auth/login'], async (req, res) => {
     }
 
     const incomingHash = hashPassword(password.trim());
-    if (shop.passwordHash !== incomingHash && password.trim() !== 'bunnies123') {
+    if (shop.passwordHash !== incomingHash) {
       return res.status(401).json({ success: false, error: 'รหัสผ่านไม่ถูกต้อง' });
     }
 
-    const token = crypto.randomBytes(32).toString('hex');
-    activeSessions.set(token, {
+    const token = createSessionToken({
       shopId: shop.id,
       email: shop.email,
       shopName: shop.shopName,
@@ -296,16 +368,26 @@ app.post(['/api/auth/login', '/auth/login'], async (req, res) => {
 });
 
 // Check Session
-app.get(['/api/auth/check', '/auth/check'], (req, res) => {
+app.get(['/api/auth/check', '/auth/check'], async (req, res) => {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
     return res.json({ authenticated: false });
   }
   const token = authHeader.split(' ')[1];
-  const session = activeSessions.get(token);
+  const session = verifySessionToken(token);
   if (!session) {
     return res.json({ authenticated: false });
   }
+
+  try {
+    const freshShop = await db.getShopById(session.shopId);
+    if (freshShop) {
+      session.shopName = freshShop.shopName || session.shopName;
+      session.email = freshShop.email || session.email;
+      session.avatar = freshShop.avatar || session.avatar || '';
+    }
+  } catch (e) {}
+
   return res.json({ authenticated: true, shop: session });
 });
 
@@ -963,6 +1045,195 @@ app.post('/api/accounts/:id/fetch-otp', requireAuth, async (req, res) => {
       accountEmail: account.email,
       message: errorMessage
     });
+  } finally {
+    try {
+      await client.logout();
+    } catch (e) {}
+  }
+});
+
+async function findRecentEmailsInMailbox(client, mailboxName, targetEmail, targetPrefix, maxScan = 50) {
+  let lock;
+  try {
+    lock = await client.getMailboxLock(mailboxName);
+  } catch (e) {
+    return [];
+  }
+
+  const matches = [];
+  try {
+    const totalMessages = client.mailbox.exists || 0;
+    if (totalMessages === 0) return [];
+
+    const checkCount = Math.min(maxScan, totalMessages);
+    const startSeq = totalMessages - checkCount + 1;
+
+    for (let seq = totalMessages; seq >= startSeq; seq--) {
+      try {
+        const msg = await client.fetchOne(seq, { source: true, internalDate: true });
+        if (!msg || !msg.source) continue;
+
+        const parsed = await simpleParser(msg.source);
+        const score = scoreMessageMatch(parsed, targetEmail, targetPrefix);
+        if (score >= 1) {
+          const subject = parsed.subject || '(ไม่มีหัวข้อ)';
+          const from = parsed.from ? (parsed.from.text || parsed.from.value?.[0]?.address || '') : '';
+          const to = parsed.to ? (parsed.to.text || '') : '';
+          const date = parsed.date || msg.internalDate || new Date();
+          const bodyText = parsed.text || '';
+          const bodyHtml = parsed.html || '';
+          const { primaryOtp, allCandidates } = extractOtp(subject, bodyText);
+          const emailLinks = extractLinks(bodyText, bodyHtml);
+
+          matches.push({
+            id: `${mailboxName}:${seq}:${new Date(date).getTime()}`,
+            seq,
+            folder: mailboxName,
+            matchScore: score,
+            subject,
+            from,
+            to,
+            date: new Date(date).toISOString(),
+            otp: primaryOtp || '',
+            allOtps: allCandidates,
+            links: emailLinks,
+            snippet: bodyText.replace(/\s+/g, ' ').trim().slice(0, 140),
+            bodyText: bodyText.slice(0, 15000),
+            bodyHtml: bodyHtml || `<pre style="white-space: pre-wrap; font-family: sans-serif;">${escapeHtml(bodyText)}</pre>`
+          });
+        }
+      } catch (itemErr) {
+        // Ignore individual corrupt message and continue scanning
+      }
+    }
+  } finally {
+    lock.release();
+  }
+  return matches;
+}
+
+// Fetch list of forwarded emails for a specific Outlook/Hotmail account
+app.post('/api/accounts/:id/inbox', requireAuth, async (req, res) => {
+  const { id } = req.params;
+  const shopId = req.user.shopId;
+
+  const account = await db.getAccountById(shopId, id);
+  if (!account) {
+    return res.status(404).json({ success: false, error: 'ไม่พบบัญชีที่ระบุในร้านของคุณ' });
+  }
+
+  const settings = await db.getSettings(shopId);
+  const host = (settings.imapHost || 'imap.gmail.com').trim();
+  const port = parseInt(settings.imapPort, 10) || 993;
+  const authUser = (settings.catchAllEmail || '').trim();
+  let authPass = (settings.catchAllPassword || '').trim();
+  if (host.toLowerCase().includes('gmail')) {
+    authPass = authPass.replace(/\s+/g, '');
+  }
+
+  if (!authUser || !authPass) {
+    const cachedList = (account.lastOtp && account.lastOtp.subject) ? [{
+      id: 'cached-latest',
+      seq: 0,
+      folder: 'Cached',
+      matchScore: 2,
+      subject: account.lastOtp.subject,
+      from: account.lastOtp.from || '',
+      to: account.email,
+      date: account.lastOtp.date || new Date().toISOString(),
+      otp: account.lastOtp.code || '',
+      allOtps: account.lastOtp.allOtps || [],
+      links: account.lastOtp.links || [],
+      snippet: (account.lastOtp.bodyText || '').replace(/\s+/g, ' ').trim().slice(0, 140),
+      bodyText: account.lastOtp.bodyText || '',
+      bodyHtml: account.lastOtp.bodyHtml || `<pre style="white-space: pre-wrap;">${escapeHtml(account.lastOtp.bodyText || '')}</pre>`
+    }] : [];
+
+    return res.json({
+      success: true,
+      needsSetup: true,
+      accountEmail: account.email,
+      total: cachedList.length,
+      emails: cachedList,
+      message: 'ยังไม่ได้ตั้งค่า Gmail กลางของร้าน — กรุณากดปุ่ม "Gmail กลาง" ด้านบน แล้วกรอกอีเมล Gmail กับ App Password 16 หลัก'
+    });
+  }
+
+  const client = new ImapFlow({
+    host,
+    port,
+    secure: true,
+    auth: { user: authUser, pass: authPass },
+    tls: { rejectUnauthorized: false },
+    logger: false,
+    connectionTimeout: 15000,
+    greetingTimeout: 15000
+  });
+
+  try {
+    await client.connect();
+
+    const targetEmail = (account.email || '').toLowerCase();
+    const targetPrefix = (account.emailPrefix || targetEmail.split('@')[0] || '').toLowerCase();
+
+    const inboxMatches = await findRecentEmailsInMailbox(client, 'INBOX', targetEmail, targetPrefix, 50);
+
+    let spamMatches = [];
+    const spamCandidates = ['[Gmail]/Spam', 'Junk', 'Spam', '[Gmail]/จดหมายขยะ'];
+    for (const folder of spamCandidates) {
+      const found = await findRecentEmailsInMailbox(client, folder, targetEmail, targetPrefix, 25);
+      if (found.length > 0) {
+        spamMatches = found;
+        break;
+      }
+    }
+
+    let combined = [...inboxMatches, ...spamMatches];
+    const strongMatches = combined.filter(m => m.matchScore >= 2);
+    if (strongMatches.length > 0) {
+      combined = strongMatches;
+    }
+
+    // Sort newest first & cap at 15 emails for snappy UI response
+    combined.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    const emails = combined.slice(0, 15);
+
+    if (emails.length > 0) {
+      const latest = emails[0];
+      await db.updateAccount(shopId, id, {
+        lastOtp: {
+          code: latest.otp || '',
+          allOtps: latest.allOtps || [],
+          links: latest.links || [],
+          subject: latest.subject,
+          from: latest.from,
+          to: latest.to,
+          date: latest.date,
+          bodyText: (latest.bodyText || '').slice(0, 3000),
+          bodyHtml: latest.bodyHtml || ''
+        }
+      });
+    }
+
+    return res.json({
+      success: true,
+      accountEmail: account.email,
+      total: emails.length,
+      emails,
+      message: emails.length === 0
+        ? `ยังไม่พบจดหมายของ ${account.email} ใน INBOX หรือ Spam ของ Gmail กลาง (${authUser})`
+        : ''
+    });
+
+  } catch (err) {
+    console.error('Account Inbox IMAP Error:', err);
+    let errorMessage = err.message || 'ไม่สามารถเชื่อมต่อ Gmail ได้';
+    if (err.authenticationFailed || /invalid credentials|auth|login/i.test(errorMessage)) {
+      errorMessage = `เข้าสู่ระบบ Gmail (${authUser}) ไม่สำเร็จ: กรุณาตรวจสอบว่าใช้ App Password 16 หลัก และเปิด IMAP ใน Gmail แล้ว`;
+    } else if (/ENOTFOUND|ETIMEDOUT|ECONNREFUSED/i.test(errorMessage)) {
+      errorMessage = `ไม่สามารถเชื่อมต่อ Mail Server (${host}:${port})`;
+    }
+    return res.status(500).json({ success: false, error: errorMessage });
   } finally {
     try {
       await client.logout();
