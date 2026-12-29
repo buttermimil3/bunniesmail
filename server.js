@@ -884,6 +884,81 @@ function scoreMessageMatch(parsed, targetEmail, targetPrefix) {
   return 0;
 }
 
+const MATCH_HEADER_FIELDS = [
+  'to', 'cc', 'from', 'reply-to', 'subject',
+  'delivered-to', 'x-original-to', 'x-forwarded-to',
+  'x-forwarded-for', 'resent-to', 'x-envelope-to'
+];
+
+// Fast warm cache for account inbox (reduces repeated Gmail IMAP calls)
+const inboxMemoryCache = new Map();
+const INBOX_CACHE_TTL_MS = 45 * 1000;
+
+function formatEnvelopeAddresses(list) {
+  if (!Array.isArray(list)) return '';
+  return list.map(a => `${a.name || ''} ${a.address || ''}`).join(' ');
+}
+
+function scoreHeaderCandidate(msg, targetEmail, targetPrefix) {
+  const env = msg.envelope || {};
+  const rawHeaders = msg.headers ? msg.headers.toString('utf8') : '';
+  const combined = [
+    rawHeaders,
+    formatEnvelopeAddresses(env.to),
+    formatEnvelopeAddresses(env.cc),
+    formatEnvelopeAddresses(env.from),
+    formatEnvelopeAddresses(env.replyTo),
+    env.subject || ''
+  ].join(' ').toLowerCase();
+
+  if (targetEmail && combined.includes(targetEmail)) return 3;
+  if (targetPrefix && targetPrefix.length >= 4 && combined.includes(targetPrefix)) return 1;
+  return 0;
+}
+
+async function fetchParsedEmailsBySeqs(client, mailboxName, candidates) {
+  if (!candidates || candidates.length === 0) return [];
+  const seqSet = candidates.map(c => c.seq).join(',');
+  const scoreBySeq = new Map(candidates.map(c => [c.seq, c.score]));
+  const matches = [];
+
+  for await (const msg of client.fetch(seqSet, { source: true, internalDate: true })) {
+    if (!msg || !msg.source) continue;
+    try {
+      const parsed = await simpleParser(msg.source);
+      const score = Math.max(scoreBySeq.get(msg.seq) || 0, 1);
+      const subject = parsed.subject || '(ไม่มีหัวข้อ)';
+      const from = parsed.from ? (parsed.from.text || parsed.from.value?.[0]?.address || '') : '';
+      const to = parsed.to ? (parsed.to.text || '') : '';
+      const date = parsed.date || msg.internalDate || new Date();
+      const bodyText = parsed.text || '';
+      const bodyHtml = parsed.html || '';
+      const { primaryOtp, allCandidates } = extractOtp(subject, bodyText);
+      const emailLinks = extractLinks(bodyText, bodyHtml);
+
+      matches.push({
+        id: `${mailboxName}:${msg.seq}:${new Date(date).getTime()}`,
+        seq: msg.seq,
+        folder: mailboxName,
+        matchScore: score,
+        subject,
+        from,
+        to,
+        date: new Date(date).toISOString(),
+        otp: primaryOtp || '',
+        allOtps: allCandidates,
+        links: emailLinks,
+        snippet: bodyText.replace(/\s+/g, ' ').trim().slice(0, 140),
+        bodyText: bodyText.slice(0, 15000),
+        bodyHtml: bodyHtml || `<pre style="white-space: pre-wrap; font-family: sans-serif;">${escapeHtml(bodyText)}</pre>`
+      });
+    } catch (itemErr) {
+      // Ignore individual corrupt message
+    }
+  }
+  return matches;
+}
+
 async function findLatestEmailInMailbox(client, mailboxName, targetEmail, targetPrefix) {
   let lock;
   try {
@@ -896,32 +971,53 @@ async function findLatestEmailInMailbox(client, mailboxName, targetEmail, target
     const totalMessages = client.mailbox.exists || 0;
     if (totalMessages === 0) return null;
 
-    // Inspect newest messages first (up to 35 per folder)
-    const checkCount = Math.min(35, totalMessages);
+    // Pass 1: Single batched lightweight header fetch (10x faster than full source loop)
+    const checkCount = Math.min(40, totalMessages);
     const startSeq = totalMessages - checkCount + 1;
-    let bestPrefixMatch = null;
+    const candidates = [];
 
-    for (let seq = totalMessages; seq >= startSeq; seq--) {
-      try {
-        const msg = await client.fetchOne(seq, { source: true, internalDate: true });
-        if (!msg || !msg.source) continue;
-
-        const parsed = await simpleParser(msg.source);
-        const score = scoreMessageMatch(parsed, targetEmail, targetPrefix);
-
-        if (score >= 2) {
-          // Strong match on full email address — return immediately (newest first!)
-          return { seq, mailbox: mailboxName, parsed, internalDate: msg.internalDate };
-        }
-        if (score === 1 && !bestPrefixMatch) {
-          bestPrefixMatch = { seq, mailbox: mailboxName, parsed, internalDate: msg.internalDate };
-        }
-      } catch (itemErr) {
-        // Ignore individual corrupt message and continue scanning
+    for await (const msg of client.fetch(`${startSeq}:${totalMessages}`, {
+      envelope: true,
+      headers: MATCH_HEADER_FIELDS,
+      internalDate: true
+    })) {
+      const score = scoreHeaderCandidate(msg, targetEmail, targetPrefix);
+      if (score >= 1) {
+        candidates.push({ seq: msg.seq, score, date: msg.internalDate });
       }
     }
 
-    return bestPrefixMatch;
+    // Prefer strongest (full email) match, newest first
+    let picked = null;
+    const strong = candidates.filter(c => c.score >= 3).sort((a, b) => b.seq - a.seq);
+    const weak = candidates.filter(c => c.score < 3).sort((a, b) => b.seq - a.seq);
+    if (strong.length > 0) picked = strong[0];
+    else if (weak.length > 0) picked = weak[0];
+
+    if (picked) {
+      const fullMsg = await client.fetchOne(picked.seq, { source: true, internalDate: true });
+      if (fullMsg && fullMsg.source) {
+        const parsed = await simpleParser(fullMsg.source);
+        return { seq: picked.seq, mailbox: mailboxName, parsed, internalDate: fullMsg.internalDate };
+      }
+    }
+
+    // Pass 2 fallback (only INBOX): check 8 newest bodies if headers didn't match
+    if (mailboxName === 'INBOX') {
+      const bodyStart = Math.max(1, totalMessages - 7);
+      for (let seq = totalMessages; seq >= bodyStart; seq--) {
+        try {
+          const msg = await client.fetchOne(seq, { source: true, internalDate: true });
+          if (!msg || !msg.source) continue;
+          const parsed = await simpleParser(msg.source);
+          if (scoreMessageMatch(parsed, targetEmail, targetPrefix) >= 2) {
+            return { seq, mailbox: mailboxName, parsed, internalDate: msg.internalDate };
+          }
+        } catch (e) {}
+      }
+    }
+
+    return null;
   } finally {
     lock.release();
   }
@@ -1073,7 +1169,7 @@ app.post('/api/accounts/:id/fetch-otp', requireAuth, async (req, res) => {
   }
 });
 
-async function findRecentEmailsInMailbox(client, mailboxName, targetEmail, targetPrefix, maxScan = 50) {
+async function findRecentEmailsInMailbox(client, mailboxName, targetEmail, targetPrefix, maxScan = 50, maxReturn = 15) {
   let lock;
   try {
     lock = await client.getMailboxLock(mailboxName);
@@ -1081,66 +1177,104 @@ async function findRecentEmailsInMailbox(client, mailboxName, targetEmail, targe
     return [];
   }
 
-  const matches = [];
   try {
     const totalMessages = client.mailbox.exists || 0;
     if (totalMessages === 0) return [];
 
+    // Pass 1: ONE batched lightweight header fetch (instead of 50 sequential full downloads!)
     const checkCount = Math.min(maxScan, totalMessages);
     const startSeq = totalMessages - checkCount + 1;
+    const candidates = [];
 
-    for (let seq = totalMessages; seq >= startSeq; seq--) {
-      try {
-        const msg = await client.fetchOne(seq, { source: true, internalDate: true });
-        if (!msg || !msg.source) continue;
-
-        const parsed = await simpleParser(msg.source);
-        const score = scoreMessageMatch(parsed, targetEmail, targetPrefix);
-        if (score >= 1) {
-          const subject = parsed.subject || '(ไม่มีหัวข้อ)';
-          const from = parsed.from ? (parsed.from.text || parsed.from.value?.[0]?.address || '') : '';
-          const to = parsed.to ? (parsed.to.text || '') : '';
-          const date = parsed.date || msg.internalDate || new Date();
-          const bodyText = parsed.text || '';
-          const bodyHtml = parsed.html || '';
-          const { primaryOtp, allCandidates } = extractOtp(subject, bodyText);
-          const emailLinks = extractLinks(bodyText, bodyHtml);
-
-          matches.push({
-            id: `${mailboxName}:${seq}:${new Date(date).getTime()}`,
-            seq,
-            folder: mailboxName,
-            matchScore: score,
-            subject,
-            from,
-            to,
-            date: new Date(date).toISOString(),
-            otp: primaryOtp || '',
-            allOtps: allCandidates,
-            links: emailLinks,
-            snippet: bodyText.replace(/\s+/g, ' ').trim().slice(0, 140),
-            bodyText: bodyText.slice(0, 15000),
-            bodyHtml: bodyHtml || `<pre style="white-space: pre-wrap; font-family: sans-serif;">${escapeHtml(bodyText)}</pre>`
-          });
-        }
-      } catch (itemErr) {
-        // Ignore individual corrupt message and continue scanning
+    for await (const msg of client.fetch(`${startSeq}:${totalMessages}`, {
+      envelope: true,
+      headers: MATCH_HEADER_FIELDS,
+      internalDate: true
+    })) {
+      const score = scoreHeaderCandidate(msg, targetEmail, targetPrefix);
+      if (score >= 1) {
+        candidates.push({ seq: msg.seq, score });
       }
     }
+
+    let selected = candidates.filter(c => c.score >= 3).sort((a, b) => b.seq - a.seq);
+    if (selected.length === 0) {
+      selected = candidates.filter(c => c.score < 3).sort((a, b) => b.seq - a.seq);
+    }
+
+    // Pass 2: Download full email body ONLY for matched messages!
+    if (selected.length > 0) {
+      return await fetchParsedEmailsBySeqs(client, mailboxName, selected.slice(0, maxReturn));
+    }
+
+    // Fallback for unusual forwards that only mention the Outlook email inside the body (INBOX newest 10)
+    if (mailboxName === 'INBOX') {
+      const bodyStart = Math.max(1, totalMessages - 9);
+      const bodyMatches = [];
+      for await (const msg of client.fetch(`${bodyStart}:${totalMessages}`, { source: true, internalDate: true })) {
+        if (!msg || !msg.source) continue;
+        try {
+          const parsed = await simpleParser(msg.source);
+          const score = scoreMessageMatch(parsed, targetEmail, targetPrefix);
+          if (score >= 2) {
+            const subject = parsed.subject || '(ไม่มีหัวข้อ)';
+            const from = parsed.from ? (parsed.from.text || parsed.from.value?.[0]?.address || '') : '';
+            const to = parsed.to ? (parsed.to.text || '') : '';
+            const date = parsed.date || msg.internalDate || new Date();
+            const bodyText = parsed.text || '';
+            const bodyHtml = parsed.html || '';
+            const { primaryOtp, allCandidates } = extractOtp(subject, bodyText);
+            const emailLinks = extractLinks(bodyText, bodyHtml);
+            bodyMatches.push({
+              id: `${mailboxName}:${msg.seq}:${new Date(date).getTime()}`,
+              seq: msg.seq,
+              folder: mailboxName,
+              matchScore: score,
+              subject,
+              from,
+              to,
+              date: new Date(date).toISOString(),
+              otp: primaryOtp || '',
+              allOtps: allCandidates,
+              links: emailLinks,
+              snippet: bodyText.replace(/\s+/g, ' ').trim().slice(0, 140),
+              bodyText: bodyText.slice(0, 15000),
+              bodyHtml: bodyHtml || `<pre style="white-space: pre-wrap; font-family: sans-serif;">${escapeHtml(bodyText)}</pre>`
+            });
+          }
+        } catch (e) {}
+      }
+      return bodyMatches;
+    }
+
+    return [];
   } finally {
     lock.release();
   }
-  return matches;
 }
 
 // Fetch list of forwarded emails for a specific Outlook/Hotmail account
 app.post('/api/accounts/:id/inbox', requireAuth, async (req, res) => {
   const { id } = req.params;
   const shopId = req.user.shopId;
+  const forceRefresh = Boolean(req.body && req.body.forceRefresh);
+  const cacheKey = `${shopId}:${id}`;
 
   const account = await db.getAccountById(shopId, id);
   if (!account) {
     return res.status(404).json({ success: false, error: 'ไม่พบบัญชีที่ระบุในร้านของคุณ' });
+  }
+
+  // Return fast warm server cache when not explicitly refreshing
+  if (!forceRefresh) {
+    const cached = inboxMemoryCache.get(cacheKey);
+    if (cached && (Date.now() - cached.cachedAt) < INBOX_CACHE_TTL_MS) {
+      return res.json({
+        ...cached.payload,
+        fromCache: true,
+        cachedAt: cached.cachedAt
+      });
+    }
   }
 
   const settings = await db.getSettings(shopId);
@@ -1236,7 +1370,7 @@ app.post('/api/accounts/:id/inbox', requireAuth, async (req, res) => {
       });
     }
 
-    return res.json({
+    const payload = {
       success: true,
       accountEmail: account.email,
       total: emails.length,
@@ -1244,6 +1378,13 @@ app.post('/api/accounts/:id/inbox', requireAuth, async (req, res) => {
       message: emails.length === 0
         ? `ยังไม่พบจดหมายของ ${account.email} ใน INBOX หรือ Spam ของ Gmail กลาง (${authUser})`
         : ''
+    };
+    inboxMemoryCache.set(cacheKey, { payload, cachedAt: Date.now() });
+
+    return res.json({
+      ...payload,
+      fromCache: false,
+      cachedAt: Date.now()
     });
 
   } catch (err) {

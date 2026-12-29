@@ -1670,6 +1670,10 @@ async function handleLogout() {
   AUTH_TOKEN = '';
   currentShop = null;
   localStorage.removeItem('bunnieschi_token');
+  try {
+    sessionStorage.removeItem('bunnieschi_inbox_cache');
+    if (typeof inboxClientCache !== 'undefined') inboxClientCache.clear();
+  } catch (e) {}
   showLoginView();
   showToast('ออกจากระบบเรียบร้อย', 'info');
 }
@@ -2576,6 +2580,36 @@ let activeInboxEmails = [];
 let activeInboxSelectedIdx = 0;
 let activeInboxViewMode = 'html';
 
+// Instant client cache for opened account inboxes (0ms reopen + silent background sync)
+const INBOX_CLIENT_FRESH_MS = 60 * 1000;
+const inboxClientCache = new Map();
+try {
+  const rawCache = JSON.parse(sessionStorage.getItem('bunnieschi_inbox_cache') || '{}');
+  Object.entries(rawCache).forEach(([k, v]) => {
+    if (v && Array.isArray(v.emails)) inboxClientCache.set(k, v);
+  });
+} catch (e) {}
+
+function persistInboxClientCache(accountId, entry) {
+  inboxClientCache.set(accountId, entry);
+  try {
+    const obj = {};
+    // Keep up to 10 most recent accounts to stay well within sessionStorage limits
+    const entries = Array.from(inboxClientCache.entries()).sort((a, b) => b[1].cachedAt - a[1].cachedAt).slice(0, 10);
+    for (const [k, v] of entries) obj[k] = v;
+    sessionStorage.setItem('bunnieschi_inbox_cache', JSON.stringify(obj));
+  } catch (e) {}
+}
+
+function formatAgoShort(ts) {
+  const diffSec = Math.max(0, Math.round((Date.now() - ts) / 1000));
+  if (diffSec < 10) return 'เมื่อสักครู่';
+  if (diffSec < 60) return `${diffSec} วินาทีที่แล้ว`;
+  const diffMin = Math.round(diffSec / 60);
+  if (diffMin < 60) return `${diffMin} นาทีที่แล้ว`;
+  return `${Math.round(diffMin / 60)} ชม. ที่แล้ว`;
+}
+
 const modalAccountInbox = document.getElementById('modalAccountInbox');
 const btnCloseAccountInbox = document.getElementById('btnCloseAccountInbox');
 const btnRefreshInbox = document.getElementById('btnRefreshInbox');
@@ -2617,7 +2651,7 @@ if (modalAccountInbox) {
 }
 if (btnRefreshInbox) {
   btnRefreshInbox.addEventListener('click', () => {
-    if (activeInboxAccountId) fetchAccountInbox(activeInboxAccountId);
+    if (activeInboxAccountId) fetchAccountInbox(activeInboxAccountId, { forceRefresh: true });
   });
 }
 if (btnInboxOpenGmailSettings) {
@@ -2646,73 +2680,121 @@ if (btnInboxViewHtml && btnInboxViewText) {
   });
 }
 
-function openAccountInboxModal(account) {
-  activeInboxAccountId = account.id;
-  activeInboxEmails = [];
-  activeInboxSelectedIdx = 0;
-  inboxAccountTitle.textContent = account.email;
-  inboxCountTag.textContent = 'กำลังดึงรายการจดหมายจาก Gmail กลาง...';
-  modalAccountInbox.classList.remove('hidden');
+function applyInboxDataToUI(accountId, emails, metaText, showOpenGmailBtn = false, emptyMsg = '') {
+  activeInboxEmails = Array.isArray(emails) ? emails : [];
+  if (activeInboxEmails.length === 0) {
+    inboxCountTag.textContent = metaText || 'พบ 0 ฉบับ';
+    inboxEmptyMessage.textContent = emptyMsg || 'ยังไม่พบจดหมายที่ Forward มาจากบัญชีนี้';
+    btnInboxOpenGmailSettings.classList.toggle('hidden', !showOpenGmailBtn);
+    inboxContent.classList.add('hidden');
+    inboxEmpty.classList.remove('hidden');
+    if (window.lucide) lucide.createIcons();
+    return;
+  }
+
+  inboxCountTag.textContent = metaText || `พบ ${activeInboxEmails.length} ฉบับล่าสุด (รวม INBOX และ Spam)`;
+  inboxEmpty.classList.add('hidden');
+  inboxContent.classList.remove('hidden');
+  if (activeInboxSelectedIdx >= activeInboxEmails.length) activeInboxSelectedIdx = 0;
+  renderInboxList();
+  selectInboxEmail(activeInboxSelectedIdx);
   if (window.lucide) lucide.createIcons();
-  fetchAccountInbox(account.id);
+
+  const latest = activeInboxEmails[0];
+  if (latest && (latest.otp || (latest.links && latest.links.length > 0))) {
+    const idx = currentAccounts.findIndex(a => a.id === accountId);
+    if (idx !== -1) {
+      currentAccounts[idx].lastOtp = {
+        code: latest.otp || '',
+        links: latest.links || [],
+        subject: latest.subject
+      };
+      renderAccountsTable();
+    }
+  }
 }
 
-async function fetchAccountInbox(accountId) {
-  inboxLoading.classList.remove('hidden');
-  inboxEmpty.classList.add('hidden');
-  inboxContent.classList.add('hidden');
+function openAccountInboxModal(account) {
+  activeInboxAccountId = account.id;
+  activeInboxSelectedIdx = 0;
+  inboxAccountTitle.textContent = account.email;
+  modalAccountInbox.classList.remove('hidden');
+  if (window.lucide) lucide.createIcons();
+
+  const cached = inboxClientCache.get(account.id);
+  if (cached && Array.isArray(cached.emails) && cached.emails.length > 0) {
+    // 0ms instant open from cache!
+    inboxLoading.classList.add('hidden');
+    applyInboxDataToUI(
+      account.id,
+      cached.emails,
+      `พบ ${cached.emails.length} ฉบับล่าสุด • อัปเดต${formatAgoShort(cached.cachedAt)}`
+    );
+    // Only refresh quietly in background if older than 60s
+    if ((Date.now() - cached.cachedAt) > INBOX_CLIENT_FRESH_MS) {
+      fetchAccountInbox(account.id, { silent: true, forceRefresh: false });
+    }
+  } else {
+    fetchAccountInbox(account.id, { silent: false, forceRefresh: false });
+  }
+}
+
+async function fetchAccountInbox(accountId, { silent = false, forceRefresh = false } = {}) {
+  if (!silent) {
+    inboxLoading.classList.remove('hidden');
+    inboxEmpty.classList.add('hidden');
+    inboxContent.classList.add('hidden');
+    inboxCountTag.textContent = 'กำลังดึงรายการจดหมายจาก Gmail กลาง...';
+  } else {
+    const cached = inboxClientCache.get(accountId);
+    if (cached) {
+      inboxCountTag.textContent = `พบ ${cached.emails.length} ฉบับ • กำลังเช็กเมลใหม่อัตโนมัติ...`;
+    }
+  }
   btnInboxOpenGmailSettings.classList.add('hidden');
   btnRefreshInbox.disabled = true;
 
   try {
     const res = await fetch(`/api/accounts/${accountId}/inbox`, {
       method: 'POST',
-      headers: { 'Authorization': `Bearer ${AUTH_TOKEN}` }
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${AUTH_TOKEN}`
+      },
+      body: JSON.stringify({ forceRefresh })
     });
     const data = await res.json();
-    inboxLoading.classList.add('hidden');
+    if (!silent) inboxLoading.classList.add('hidden');
 
     if (!res.ok || !data.success) {
       throw new Error(data.error || 'ไม่สามารถเปิดกล่องจดหมายได้');
     }
 
-    activeInboxEmails = Array.isArray(data.emails) ? data.emails : [];
-    if (activeInboxEmails.length === 0) {
-      inboxCountTag.textContent = 'พบ 0 ฉบับ';
-      inboxEmptyMessage.textContent = data.message || 'ยังไม่พบจดหมายที่ Forward มาจากบัญชีนี้';
-      if (data.needsSetup) {
-        btnInboxOpenGmailSettings.classList.remove('hidden');
-      }
-      inboxEmpty.classList.remove('hidden');
-      if (window.lucide) lucide.createIcons();
-      return;
+    const emails = Array.isArray(data.emails) ? data.emails : [];
+    const cachedAt = data.cachedAt || Date.now();
+    if (emails.length > 0 && !data.needsSetup) {
+      persistInboxClientCache(accountId, { emails, cachedAt });
     }
 
-    inboxCountTag.textContent = `พบ ${activeInboxEmails.length} ฉบับล่าสุด (รวม INBOX และ Spam)`;
-    activeInboxSelectedIdx = 0;
-    renderInboxList();
-    selectInboxEmail(0);
-    inboxContent.classList.remove('hidden');
-    if (window.lucide) lucide.createIcons();
+    // If modal was switched to another account while loading, ignore stale UI update
+    if (activeInboxAccountId !== accountId) return;
 
-    // Sync latest OTP badge in main table
-    const latest = activeInboxEmails[0];
-    if (latest && (latest.otp || (latest.links && latest.links.length > 0))) {
-      const idx = currentAccounts.findIndex(a => a.id === accountId);
-      if (idx !== -1) {
-        currentAccounts[idx].lastOtp = {
-          code: latest.otp || '',
-          links: latest.links || [],
-          subject: latest.subject
-        };
-        renderAccountsTable();
-      }
-    }
+    applyInboxDataToUI(
+      accountId,
+      emails,
+      emails.length > 0
+        ? `พบ ${emails.length} ฉบับล่าสุด • อัปเดต${formatAgoShort(cachedAt)}`
+        : 'พบ 0 ฉบับ',
+      Boolean(data.needsSetup),
+      data.message || 'ยังไม่พบจดหมายที่ Forward มาจากบัญชีนี้'
+    );
   } catch (err) {
-    inboxLoading.classList.add('hidden');
-    inboxCountTag.textContent = 'เกิดข้อผิดพลาด';
-    inboxEmptyMessage.textContent = err.message;
-    inboxEmpty.classList.remove('hidden');
+    if (!silent) {
+      inboxLoading.classList.add('hidden');
+      inboxCountTag.textContent = 'เกิดข้อผิดพลาด';
+      inboxEmptyMessage.textContent = err.message;
+      inboxEmpty.classList.remove('hidden');
+    }
     showToast(err.message, 'error');
   } finally {
     btnRefreshInbox.disabled = false;
